@@ -110,12 +110,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok('드래그 선택 → timerange 클릭 모달 → 일괄 적용 (3개 6h)',
      batch.open && batch.n === 3 && batch.starts.every(s=>s==="10:00") && batch.hours.every(h=>h===6), JSON.stringify(batch));
 
-  // 5) 하단 설명 기본 접힘
-  const hint = await page.evaluate(() => ({
-    collapsed: document.getElementById('hintBody').classList.contains('collapsed'),
-    label: document.getElementById('hintToggle').textContent
-  }));
-  ok('하단 설명 기본 접힘', hint.collapsed && hint.label.includes('▶'), JSON.stringify(hint));
+  // 5) 도움말: 서버 없이 페이지에 내장된 팝업
+  const help = await page.evaluate(() => {
+    const ov = document.getElementById('helpOverlay');
+    document.getElementById('btnHelp').click();
+    const open = ov.style.display === 'flex' && ov.textContent.includes('휴일');
+    document.getElementById('helpClose').click();
+    return { open, closed: ov.style.display === 'none' };
+  });
+  ok('도움말 팝업 열기/닫기', help.open && help.closed, JSON.stringify(help));
 
   // 6) 시/분 입력이 드래그와 충돌하지 않는지 (입력란 클릭 → 타이핑)
   const inpPos = await page.evaluate(() => {
