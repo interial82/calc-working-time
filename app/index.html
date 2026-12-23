@@ -1,17 +1,19 @@
 <!DOCTYPE html>
-<!-- Copyright 2026 interial82
-<!-- 
-<!-- Licensed under the Apache License, Version 2.0 (the "License");
-<!-- you may not use this file except in compliance with the License.
-<!-- You may obtain a copy of the License at
-<!-- 
-<!--     http://www.apache.org/licenses/LICENSE-2.0
-<!-- 
-<!-- Unless required by applicable law or agreed to in writing, software
-<!-- distributed under the License is distributed on an "AS IS" BASIS,
-<!-- WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-<!-- See the License for the specific language governing permissions and
-<!-- limitations under the License. -->
+<!--
+  Copyright 2026 interial82
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
 <html lang="ko">
 <head>
 <meta charset="UTF-8" />
@@ -19,202 +21,179 @@
 <title>근무시간 계산기</title>
 <style>
   :root{
-    --bg:#f4f6f9; --card:#ffffff; --border:#d8dde4; --text:#1f2937; --muted:#6b7280;
+    --bg:#f6f7f9; --card:#fff; --border:#e3e7ec; --text:#1f2937; --muted:#6b7280;
     --accent:#2563eb; --accent-soft:#e8f0fe; --red:#dc2626; --green:#15803d;
-    --press:#ffe9a8;
   }
   *{box-sizing:border-box}
-  html,body{margin:0}
-  body{background:var(--bg);color:var(--text);font-family:'Segoe UI','Malgun Gothic',system-ui,sans-serif;font-size:14px}
-  .wrap{max-width:1000px;margin:0 auto;padding:6px 12px 40px}
-  h1{font-size:20px;margin:0 0 14px}
-  .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-  .btn{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:8px;padding:8px 12px;cursor:pointer;font-size:14px}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:'Segoe UI','Malgun Gothic',system-ui,sans-serif;font-size:14px}
+  .wrap{max-width:960px;margin:0 auto;padding:10px 10px 8px}
+  .btn{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:8px;padding:7px 12px;cursor:pointer;font:inherit;white-space:nowrap}
   .btn:hover{border-color:var(--accent);color:var(--accent)}
   .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
   .btn.primary:hover{background:#1d4ed8;color:#fff}
+  .btn.small{padding:3px 10px;font-size:12px}
+  .btn:focus-visible,.timerange:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
   input[type=number],input[type=month],input[type=text]{
-    border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-size:14px;background:#fff;color:var(--text)}
+    border:1px solid var(--border);border-radius:6px;padding:6px 8px;font:inherit;background:#fff;color:var(--text)}
   /* 시/분 입력란 화살표(스핀 버튼) 제거 — 키보드 직접 입력만 */
   input[type=number]::-webkit-outer-spin-button,
   input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
   input[type=number]{-moz-appearance:textfield;appearance:textfield}
   input:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
-  .card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px}
-  .summary{display:flex;gap:22px;flex-wrap:wrap;align-items:center}
-  .summary .stat{display:flex;flex-direction:column;gap:2px}
-  .summary .label{font-size:12px;color:var(--muted)}
-  .summary .value{font-size:18px;font-weight:700}
+  .spacer{flex:1}
+  .muted{color:var(--muted);font-size:12px}
+
+  /* 상단: 월 이동 + 메뉴 */
+  .bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+  #monthPick{font-weight:700}
+  .badge{display:inline-block;min-width:18px;margin-left:4px;padding:0 5px;border-radius:9px;background:var(--accent);color:#fff;font-size:11px;line-height:18px;text-align:center}
+  .menu{position:relative}
+  .menu>summary{list-style:none}
+  .menu>summary::-webkit-details-marker{display:none}
+  .menuBody{position:absolute;right:0;top:calc(100% + 4px);z-index:20;width:200px;padding:8px;display:flex;flex-direction:column;gap:6px;
+            background:var(--card);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(15,23,42,.14)}
+
+  /* 요약 */
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:8px}
+  .summary{display:grid;grid-template-columns:repeat(3,1fr)}
+  .stat{display:flex;flex-direction:column;gap:2px;padding:0 14px;border-left:1px solid var(--border)}
+  .stat:first-child{border-left:none;padding-left:2px}
+  .stat .value{font-size:20px;font-weight:700;line-height:32px}
+  .req{display:flex;align-items:center;gap:6px}
+  .req input{width:76px;height:32px;font-size:18px;font-weight:700}
+  .progress{grid-column:1/-1;margin-top:10px;padding:0 2px;font-size:12px}
+  .progress>div:first-child{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+  .progress b{color:var(--accent);font-size:14px}
+  .track{height:7px;border-radius:4px;background:#e5e7eb;overflow:hidden}
+  #progressBar{height:100%;width:0;background:var(--accent)}
   .neg{color:var(--red)} .pos{color:var(--green)}
-  .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-  .cell{border:1px solid var(--border);border-radius:8px;background:var(--card);padding:6px 6px 5px;position:relative;
+
+  /* 달력 */
+  .grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+  .calHead{margin-bottom:6px;text-align:center;color:var(--muted);font-size:12px}
+  .cell{border:1px solid var(--border);border-radius:8px;background:var(--card);padding:7px 8px 5px;position:relative;
         user-select:none;-webkit-user-select:none;touch-action:manipulation}
   .cell.blank{background:transparent;border:none}
-  .cell.today{background:#dbeafe;border-color:#3b82f6}
-  .cell.today .daynum .num{color:#1d4ed8}
+  .cell.today{background:#eaf2ff;border-color:#3b82f6}
+  .cell.today .daynum{color:#1d4ed8}
   /* 미래 일자: 연한 회색 (휴일/연차/오늘 색이 우선 — 아래 규칙들이 이 규칙을 덮음) */
-  .cell.future{background:#e5e7eb;border-color:#cbd5e1}
-  .cell.future .daynum .num{color:#9ca3af}
-  /* 멀티 선택: 파란 테두리 + 얇은 하이라이트 (배경색은 휴일/연차/오늘/미래 유지) */
-  .cell.sel{outline:2px solid var(--accent);outline-offset:-2px;box-shadow:0 0 0 2px var(--accent-soft)}
-  .cell.holiday{background:#fecaca;border-color:var(--red)}
-  .cell.holiday .daynum .num{color:var(--red)}
-  .daynum{font-weight:700;font-size:13px;margin-bottom:4px}
-  .daynum .dow{font-weight:400;color:var(--muted);font-size:11px;margin-left:4px}
-  .hmRow{display:flex;align-items:center;gap:2px;margin-bottom:4px}
-  .hmRow input[type=number]{width:100%;min-width:0;padding:5px 6px}
-  .cell.holiday .hmRow input{background:#f3f4f6;color:#9ca3af;border-color:#e5e7eb}
-  .hmRow input:disabled{background:#f3f4f6;color:#9ca3af;border-color:#e5e7eb;cursor:not-allowed}
-  .timerange{font-size:12px;color:var(--accent);cursor:pointer;border-top:1px dashed var(--border);padding-top:4px;min-height:18px}
+  .cell.future{background:#f3f4f6}
+  .cell.future .daynum{color:#6b7280}
+  .cell.vacation{background:#dcfce7;border-color:#86efac}
+  .cell.vacation .daynum{color:var(--green)}
+  .cell.holiday{background:#fee2e2;border-color:#fca5a5}
+  .cell.holiday .daynum{color:var(--red)}
+  .cell.today.vacation,.cell.today.holiday{border-color:#3b82f6}
+  .cell.sel{outline:2px solid var(--accent);outline-offset:-1px}
+  .daynum{font-weight:700;font-size:13px;margin-bottom:5px}
+  .holidayBadge,.vacationBadge{position:absolute;top:6px;right:6px;color:#fff;font-size:10px;padding:1px 6px;border-radius:999px}
+  .holidayBadge{background:var(--red)}
+  .vacationBadge{background:var(--green)}
+  .hmRow{display:flex;align-items:center;margin-bottom:4px}
+  .hmRow .colon{flex:0 0 10px;text-align:center;color:var(--muted)}
+  .hmRow input[type=number]{flex:1;width:100%;min-width:0;padding:4px 2px;text-align:center}
+  .hmRow input:disabled{background:rgba(255,255,255,.45);color:var(--muted);cursor:not-allowed}
+  .timerange{display:block;width:100%;border:none;background:none;padding:3px 0;font:inherit;font-size:12px;color:var(--accent);cursor:pointer;text-align:center;
+             white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .timerange.empty{color:var(--muted)}
-  .cell.holiday .timerange{color:#b91c1c;cursor:default;border-top-color:#fca5a5}
-  .holidayBadge{position:absolute;top:5px;right:5px;background:var(--red);color:#fff;font-size:10px;padding:2px 6px;border-radius:999px}
-  .cell.vacation{background:#bbf7d0;border-color:#16a34a}
-  .cell.vacation .daynum .num{color:#15803d}
-  .cell.vacation.holiday{background:#fecaca;border-color:var(--red)}
-  .cell.vacation.holiday .daynum .num{color:var(--red)}
-  .vacationBadge{position:absolute;top:5px;right:5px;background:var(--green);color:#fff;font-size:10px;padding:2px 6px;border-radius:999px}
-  /* 휴일+연차 동시 지정 시 배지 나란히 (연차 오른쪽, 휴일 왼쪽) */
-  .cell.holiday.vacation .holidayBadge{right:34px}
-  .hint{font-size:11px;color:var(--muted);margin-top:10px;line-height:1.7}
-  .hint.collapsed{display:none}
-  .hintHead{display:flex;align-items:center;gap:8px;margin-top:10px}
-  #hintToggle{padding:3px 10px;font-size:12px}
+  .timerange:hover{text-decoration:underline}
+  .cell.holiday .timerange{color:#b91c1c;cursor:default;text-decoration:none}
+  .selBar{display:flex;align-items:center;gap:8px;min-height:26px;margin-top:8px}
   #selInfo{font-size:12px;color:var(--accent);font-weight:700}
-  #selClear{padding:3px 10px;font-size:12px}
-  .footer{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
-  #savedStamp,#monthCount,#syncStamp{font-size:12px;color:var(--muted)}
-  #peerWarn{font-size:12px;color:#b91c1c;font-weight:600}
+
+  .footer{display:flex;gap:4px 12px;flex-wrap:wrap;color:var(--muted);font-size:12px;padding:0 2px}
+  #peerWarn{color:#b91c1c;font-weight:600}
   .peerRow{padding:3px 6px;border-radius:6px;cursor:pointer}
   .peerRow:hover{background:rgba(37,99,235,.08)}
-  #snapBar .sep{width:1px;height:20px;background:var(--border);flex:0 0 auto}
-  #overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:50}
-  #helpOverlay{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:60}
-  #estOverlay{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:60}
-  #helpBody h2{font-size:15px;margin:14px 0 6px;border-bottom:1px solid var(--border);padding-bottom:4px}
-  #helpBody h3{font-size:14px;margin:12px 0 4px}
-  #helpBody p,#helpBody li{margin:3px 0}
-  #helpBody ul{margin:4px 0 4px 18px;padding:0}
-  #helpBody code{background:#eef2f7;border-radius:4px;padding:1px 5px;font-size:12px}
-  #helpBody pre{background:#0f172a;color:#e2e8f0;border-radius:8px;padding:10px;font-size:12px;overflow:auto}
-  #helpBody pre code{background:transparent;color:inherit;padding:0}
-  #helpBody table{border-collapse:collapse;font-size:12px;margin:6px 0}
-  #helpBody th,#helpBody td{border:1px solid var(--border);padding:4px 8px}
-  #helpBody th{background:#f1f5f9}
-  .modal{background:#fff;border-radius:12px;padding:18px;width:min(400px,92vw);box-shadow:0 12px 40px rgba(0,0,0,.25)}
-  .modal h3{margin:0 0 12px;font-size:16px}
+
+  /* 팝업 공통 */
+  .overlay{position:fixed;inset:0;background:rgba(15,23,42,.4);display:none;align-items:center;justify-content:center;z-index:50}
+  #alertOverlay{z-index:70}
+  .modal{background:#fff;border-radius:12px;padding:18px;width:min(400px,92vw);max-height:88vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+  .modal h3{display:flex;align-items:center;margin:0 0 14px;font-size:16px}
   .modal .row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-  .modal .row label{width:88px;color:var(--muted);font-size:13px;flex:0 0 auto}
+  .modal .row>label:first-child{width:88px;color:var(--muted);font-size:13px;flex:0 0 auto}
   .modal .row input[type=text]{width:110px;font-variant-numeric:tabular-nums}
   .modal .row input[type=number]{width:80px}
-  .brkNote{font-size:11px;color:var(--muted);margin:-4px 0 10px 98px}
-  #preview{background:var(--accent-soft);border-radius:8px;padding:8px 10px;font-size:13px;margin:6px 0 14px;line-height:1.6}
+  .modal .row input.wide{flex:1;width:auto;min-width:0}
+  .brkNote{font-size:12px;color:var(--muted);margin:-4px 0 10px 98px}
+  .preview{background:var(--accent-soft);border-radius:8px;padding:8px 10px;font-size:13px;margin:6px 0 14px;line-height:1.6}
   .modal .actions{display:flex;gap:8px;justify-content:flex-end}
   #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111827;color:#fff;
-         padding:10px 16px;border-radius:8px;font-size:13px;display:none;z-index:60;max-width:90vw}
-  .req{width:120px}
-  .alarmBox{margin-top:12px;border-top:1px solid var(--border);padding-top:10px;display:flex;flex-direction:column;gap:6px}
-  .alarmHead{display:flex;align-items:center;gap:10px}
-  #alarmToggle{padding:5px 12px;font-size:13px}
-  #alarmBody{display:flex;flex-direction:column;gap:6px}
-  #alarmBody.collapsed{display:none}
-  .alarmModes{display:flex;gap:12px;font-size:12px;align-items:center}
-  .alarmModes label{cursor:pointer}
-  .alarmInputs{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-  .alarmInputs input[type=text]{width:80px;font-variant-numeric:tabular-nums}
-  .alarmInputs input[type=number]{width:56px}
-  .alarmInputs .unit{font-size:12px;color:var(--muted)}
-  #alarmAdd{padding:5px 10px;font-size:13px}
-  #alarmList{display:flex;flex-direction:column;gap:4px;width:100%;max-width:320px}
-  .alarmItem{display:flex;align-items:center;gap:8px;background:var(--accent-soft);border-radius:6px;padding:4px 8px;font-size:12px}
-  .alarmItem .alarmLabel{font-weight:700;flex:0 0 auto}
-  .alarmItem .alarmRemain{color:var(--muted);flex:1;font-variant-numeric:tabular-nums}
-  .alarmItem .alarmDel{border:none;background:none;color:var(--red);cursor:pointer;font-size:14px;padding:0 4px}
+         padding:10px 16px;border-radius:8px;font-size:13px;display:none;z-index:80;max-width:90vw}
+
+  /* 알림 */
+  .alarmSec{border-top:1px solid var(--border);margin-top:14px;padding-top:12px}
+  .alarmItem{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px}
+  .alarmLabel{font-weight:600;overflow-wrap:anywhere}
+  .alarmRemain{color:var(--muted);font-size:12px;margin-left:auto;white-space:nowrap}
+  #alertOverlay .modal{text-align:center;border-top:5px solid var(--red)}
+  #alertList{font-size:16px;font-weight:600;line-height:1.7;margin:4px 0 16px;overflow-wrap:anywhere}
+
+  #helpOverlay .modal{width:min(620px,94vw);font-size:13px;line-height:1.7}
+  #helpOverlay h4{margin:14px 0 2px;font-size:14px}
+  #helpOverlay ul{margin:0;padding-left:18px}
+
+  @media (max-width:560px){
+    .btn{padding:6px 9px;font-size:13px}
+    .bar{gap:4px}
+    #monthPick{width:112px;padding:5px 6px;font-size:13px}
+    #prevMonth,#nextMonth{padding:6px 7px}
+    .stat{padding:0 8px}
+    .stat .value{font-size:16px}
+    .req input{width:58px;font-size:16px;padding:4px 6px}
+    .req .muted{display:none}
+    .grid{gap:4px}
+    .cell{padding:5px 3px 3px}
+    .hmRow .colon{flex-basis:6px}
+    .hmRow input[type=number]{padding:4px 0;font-size:13px}
+    .timerange{font-size:10px;letter-spacing:-.4px}
+    .holidayBadge,.vacationBadge{top:4px;right:3px;padding:1px 4px}
+    .brkNote{margin-left:0}
+  }
+  @media (max-width:479px){ .bar>.spacer{flex-basis:100%} }   /* 더 좁으면 메뉴를 둘째 줄로 */
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="bar">
-    <button class="btn" id="prevMonth" title="이전달" style="padding:8px 10px">◀</button>
-    <input type="month" id="monthPick" />
-    <button class="btn" id="nextMonth" title="다음달" style="padding:8px 10px">▶</button>
-    <span style="flex:1"></span>
-    <button class="btn" id="btnHelp" title="사용 설명서 (README) 보기">도움말</button>
-    <button class="btn" id="btnEstimate" title="일별 시간 입력과 동일하게 계산하되 저장하지 않는 미리보기">예상시간</button>
+    <button class="btn" id="prevMonth" title="이전달" aria-label="이전달">◀</button>
+    <input type="month" id="monthPick" aria-label="월 선택" />
+    <button class="btn" id="nextMonth" title="다음달" aria-label="다음달">▶</button>
+    <span class="spacer"></span>
+    <button class="btn" id="btnEstimate" title="저장하지 않고 근무시간만 미리 계산">예상시간</button>
+    <button class="btn" id="btnAlarm">알림<span class="badge" id="alarmBadge" style="display:none"></span></button>
+    <details class="menu" id="dataMenu">
+      <summary class="btn">데이터</summary>
+      <div class="menuBody">
+        <button class="btn" id="btnBackup">백업 파일 저장</button>
+        <button class="btn" id="btnRestore">백업 파일 복구</button>
+        <select class="btn" id="snapPick" title="일일 스냅샷에서 복구" style="display:none"></select>
+        <button class="btn" id="btnSnapRestore" style="display:none" title="선택한 날짜의 스냅샷으로 되돌리기">스냅샷 복구</button>
+        <button class="btn" id="btnShortcut" style="display:none" title="바탕화면에 바로가기 아이콘 생성">바로가기 생성</button>
+      </div>
+    </details>
+    <button class="btn" id="btnHelp">도움말</button>
     <input type="file" id="fileFallback" accept=".txt,.text,.json" style="display:none" />
   </div>
 
-  <div class="card">
-    <div class="summary">
-      <div class="stat" style="flex-direction:row;align-items:center;gap:8px">
-        <span class="label">의무</span>
-        <input type="number" class="req" id="requiredInput" min="0" step="0.5" placeholder="예: 174" />
-      </div>
-      <div class="stat" style="flex-direction:row;align-items:center;gap:8px"><span class="label">근무</span><span class="value" id="sumTotal">—</span></div>
-      <div class="stat" style="flex-direction:row;align-items:center;gap:8px"><span class="label">잔여</span><span class="value" id="sumDiff">—</span></div>
-    </div>
-    <div class="alarmBox">
-      <div class="alarmHead">
-        <button class="btn" id="alarmToggle">▼ 알림</button>
-        <span class="unit" id="alarmSummary"></span>
-      </div>
-      <div id="alarmBody">
-        <div class="alarmInputs">
-          <input type="text" id="alarmMsg" maxlength="60" placeholder="알림 메시지" style="width:230px">
-        </div>
-        <div class="alarmModes">
-          <label><input type="radio" name="alarmMode" value="time" checked> 지정 시간</label>
-          <label><input type="radio" name="alarmMode" value="elapsed"> 경과 시간</label>
-        </div>
-        <div class="alarmInputs" id="alarmTimeRow">
-          <input type="text" id="alarmTime" maxlength="5" placeholder="18:00" inputmode="numeric" autocomplete="off">
-          <span class="unit">(24시, 예: 18:00 · 930)</span>
-        </div>
-        <div class="alarmInputs" id="alarmElapsedRow" style="display:none">
-          <input type="number" id="alarmH" min="0" max="48" value="0"><span class="unit">시간</span>
-          <input type="number" id="alarmM" min="0" max="59" value="30"><span class="unit">분 후</span>
-        </div>
-        <div class="alarmInputs">
-          <button class="btn" id="alarmAdd">+ 알림 추가</button>
-        </div>
-        <div class="alarmInputs" id="alarmPermRow">
-          <span class="unit" id="alarmPermState">브라우저 알림 권한: 확인 중</span>
-          <button class="btn" id="alarmPermBtn" style="padding:4px 8px;font-size:12px">권한 허용</button>
-          <button class="btn" id="alarmTest" style="padding:4px 8px;font-size:12px">테스트 알림</button>
-        </div>
-        <div class="alarmInputs">
-          <span class="unit" id="toastServerState">토스트 실행자: 확인 중</span>
-        </div>
-        <div id="alarmList"></div>
-        <div class="alarmInputs" id="alarmLogHead" style="display:none">
-          <span class="unit" style="font-weight:700">알림 실행 이력</span>
-          <button class="btn" id="alarmLogClear" style="padding:4px 8px;font-size:12px">이력 지우기</button>
-        </div>
-        <div id="alarmLog"></div>
-      </div>
+  <div class="card summary">
+    <div class="stat"><span class="muted">근무</span><span class="value" id="sumTotal">—</span></div>
+    <div class="stat"><label class="muted" for="requiredInput">의무</label>
+      <span class="req"><input type="number" id="requiredInput" min="0" step="0.5" /><span class="muted">시간</span></span></div>
+    <div class="stat"><span class="muted">잔여</span><span class="value" id="sumDiff">—</span></div>
+    <div class="progress">
+      <div><span>어제까지 누적 <b id="sumPast"></b></span><span class="muted" id="pastRate"></span></div>
+      <div class="track"><div id="progressBar"></div></div>
     </div>
   </div>
 
   <div class="card">
-    <div class="grid" id="calGrid" style="margin-top:6px"></div>
-    <div class="bar" style="margin:8px 0 0">
+    <div class="grid calHead"><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span></div>
+    <div class="grid" id="calGrid"></div>
+    <div class="selBar" id="selBar" style="display:none">
       <span id="selInfo"></span>
-      <button class="btn" id="selClear" style="display:none">선택 해제</button>
-      <span style="flex:1"></span>
-      <button class="btn" id="hintToggle">▼ 설명</button>
-    </div>
-    <div class="hint" id="hintBody">
-      * 토/일은 화면에 표시되지 않습니다 (근무시간 합계에서도 제외).<br>
-      * 시간은 24시 기준으로 키보드로 직접 입력합니다 (예: 09:00, 18:30). "930"처럼 콜론 없이 입력해도 인식됩니다.<br>
-      * 시작/종료 계산 시 휴게 시간이 자동 제안됩니다 (4시간 미만 0분, 4시간 이상 9시간 미만 30분, 9시간 이상 60분). 팝업에서 직접 수정할 수 있습니다.<br>
-      * 시작/종료 시간을 입력한 날은 **시간 삭제(초기화)까지 시/분 직접 입력이 비활성화**됩니다 (중복 입력 방지).<br>
-      * 평일 셀 **어디든 더블클릭**하면 휴일로 지정/해제됩니다. 휴일은 빨간 배경으로 표시되고, 입력된 시간은 제거되며, 합계에서 제외됩니다.<br>
-      * 셀을 **1초 이상 꾹 누르면(롱프레스)** 연차로 지정/해제됩니다. 연차는 연한 초록 배경 + `연차` 배지로 표시되고, **입력된 시간은 유지**되며 합계에도 그대로 포함됩니다.<br>
-      * **휴일과 연차는 중복되지 않습니다** — 휴일 셀을 롱프레스하면 연차로, 연차 셀을 더블클릭하면 휴일로 전환됩니다.<br>
-      * **멀티 선택**: 셀 위를 **마우스로 드래그**하거나 **Shift+클릭**으로 여러 셀을 고를 수 있습니다. 선택 상태에서 시/분 수기 입력이나 `⏱ 시간 입력` 팝업 적용을 하면 **선택된 모든 셀에 일괄 반영**됩니다.<br>
-      * 오늘 날짜의 셀은 연한 파란색, **미래 일자**는 연한 회색으로 표시됩니다 (휴일/연차 지정 시 각각의 색이 우선).<br>
-      * 의무근무시간은 자동 계산: min(워킹데이×8, 역일÷7×40) 소수점 버림, 워킹데이는 휴일 지정 시 재계산. 입력칸을 비우면 자동값 사용, 직접 입력하면 그 값 우선.<br>
-      * 모든 입력은 이 브라우저에 자동 저장됩니다.
+      <button class="btn small" id="selClear">선택 해제</button>
     </div>
   </div>
 
@@ -222,54 +201,17 @@
     <span id="savedStamp"></span>
     <span id="syncStamp"></span>
     <span id="peerWarn"></span>
-    <span id="monthCount"></span>
-  </div>
-
-  <div class="footer" id="snapBar">
-    <select class="btn" id="snapPick" title="일일 스냅샷에서 복구" style="display:none"></select>
-    <button class="btn" id="btnSnapRestore" style="display:none" title="선택한 날짜의 스냅샷으로 되돌리기">스냅샷 복구</button>
-    <span class="sep" id="snapSep" style="display:none"></span>
-    <button class="btn" id="btnShortcut" style="display:none" title="바탕화면에 바로가기 아이콘 생성">바로가기 생성</button>
-    <span class="sep"></span>
-    <button class="btn primary" id="btnBackup">백업</button>
-    <button class="btn primary" id="btnRestore">복구</button>
   </div>
 </div>
 
-<div id="estOverlay">
-  <div class="modal">
-    <h3>예상시간 (저장되지 않는 미리보기)</h3>
-    <div class="row"><label>근무 시작</label><input type="text" id="eStart" maxlength="5" placeholder="09:00" inputmode="numeric" autocomplete="off" /></div>
-    <div class="row"><label>근무 종료</label><input type="text" id="eEnd" maxlength="5" placeholder="18:00" inputmode="numeric" autocomplete="off" /></div>
-    <div class="row"><label>제외 시간(분)</label><input type="number" id="eBreak" min="0" max="480" step="5" /></div>
-    <div class="brkNote" id="estBrkNote"></div>
-    <div id="estPreview"></div>
-    <div class="actions">
-      <button class="btn" id="eClear">초기화</button>
-      <button class="btn primary" id="eClose">닫기</button>
-    </div>
-    <div class="brkNote" style="margin-top:8px">이 계산은 <b>저장되지 않습니다</b> — 입력한 시작/종료/제외로 근무시간을 미리 계산만 합니다. (일별 항목의 시간 입력과 동일한 계산 규칙)</div>
-  </div>
-</div>
-
-<div id="helpOverlay">
-  <div class="modal" style="width:min(760px,94vw);max-height:86vh;display:flex;flex-direction:column">
-    <h3 style="display:flex;align-items:center;gap:8px">사용 설명서 (README.md)
-      <span style="flex:1"></span>
-      <button class="btn" id="helpClose" style="padding:4px 12px;font-size:13px">닫기</button>
-    </h3>
-    <div id="helpBody" style="overflow:auto;font-size:13px;line-height:1.7;flex:1"></div>
-  </div>
-</div>
-
-<div id="overlay">
+<div class="overlay" id="overlay">
   <div class="modal">
     <h3 id="modalTitle">근무 시간</h3>
-    <div class="row"><label>근무 시작</label><input type="text" id="mStart" maxlength="5" placeholder="09:00" inputmode="numeric" autocomplete="off" /></div>
-    <div class="row"><label>근무 종료</label><input type="text" id="mEnd" maxlength="5" placeholder="18:00" inputmode="numeric" autocomplete="off" /></div>
-    <div class="row"><label>제외 시간(분)</label><input type="number" id="mBreak" min="0" max="480" step="5" /></div>
+    <div class="row"><label for="mStart">근무 시작</label><input type="text" id="mStart" maxlength="5" placeholder="09:00" inputmode="numeric" autocomplete="off" /></div>
+    <div class="row"><label for="mEnd">근무 종료</label><input type="text" id="mEnd" maxlength="5" placeholder="18:00" inputmode="numeric" autocomplete="off" /></div>
+    <div class="row"><label for="mBreak">제외 시간(분)</label><input type="number" id="mBreak" min="0" max="480" step="5" /></div>
     <div class="brkNote" id="brkNote"></div>
-    <div id="preview"></div>
+    <div class="preview" id="preview"></div>
     <div class="actions">
       <button class="btn" id="mClear">시간 삭제</button>
       <button class="btn" id="mClose">닫기</button>
@@ -277,41 +219,127 @@
     </div>
   </div>
 </div>
-<div id="toast"></div>
+
+<div class="overlay" id="estOverlay">
+  <div class="modal">
+    <h3>예상시간</h3>
+    <div class="row"><label for="eStart">근무 시작</label><input type="text" id="eStart" maxlength="5" placeholder="09:00" inputmode="numeric" autocomplete="off" /></div>
+    <div class="row"><label for="eEnd">근무 종료</label><input type="text" id="eEnd" maxlength="5" placeholder="18:00" inputmode="numeric" autocomplete="off" /></div>
+    <div class="row"><label for="eBreak">제외 시간(분)</label><input type="number" id="eBreak" min="0" max="480" step="5" /></div>
+    <div class="brkNote" id="estBrkNote"></div>
+    <div class="preview" id="estPreview"></div>
+    <div class="actions">
+      <span class="muted" style="margin-right:auto;align-self:center">저장되지 않습니다</span>
+      <button class="btn" id="eClear">초기화</button>
+      <button class="btn primary" id="eClose">닫기</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="alarmOverlay">
+  <div class="modal" style="width:min(460px,94vw)">
+    <h3>알림<span class="spacer"></span><button class="btn small" id="alarmClose">닫기</button></h3>
+    <div class="row"><label>방식</label>
+      <label><input type="radio" name="alarmMode" value="time" checked> 지정 시각</label>
+      <label><input type="radio" name="alarmMode" value="elapsed"> 경과 시간</label></div>
+    <div class="row" id="alarmTimeRow"><label for="alarmTime">시각</label>
+      <input type="text" id="alarmTime" maxlength="5" placeholder="18:00" inputmode="numeric" autocomplete="off"><span class="muted">24시 기준</span></div>
+    <div class="row" id="alarmElapsedRow" style="display:none"><label for="alarmH">경과</label>
+      <input type="number" id="alarmH" min="0" max="48" value="0" style="width:56px"><span class="muted">시간</span>
+      <input type="number" id="alarmM" min="0" max="59" value="30" aria-label="분" style="width:56px"><span class="muted">분 후</span></div>
+    <div class="row"><label for="alarmMsg">메시지</label><input type="text" class="wide" id="alarmMsg" maxlength="60" placeholder="예: 정시 퇴근하세요!"></div>
+    <div class="actions"><button class="btn primary" id="alarmAdd">알림 추가</button></div>
+
+    <div class="alarmSec" id="alarmList"></div>
+    <div class="alarmSec" id="alarmLogBox" style="display:none">
+      <div class="row" style="margin-bottom:2px"><span class="muted">실행 이력</span><span class="spacer"></span><button class="btn small" id="alarmLogClear">이력 지우기</button></div>
+      <div id="alarmLog"></div>
+    </div>
+    <div class="alarmSec">
+      <div class="row" style="margin-bottom:4px"><span class="muted" id="alarmPermState"></span><span class="spacer"></span>
+        <button class="btn small" id="alarmPermBtn">권한 허용</button>
+        <button class="btn small" id="alarmTest">테스트</button></div>
+      <div class="muted" id="alarmHelper"></div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="helpOverlay">
+  <div class="modal">
+    <h3>도움말<span class="spacer"></span><button class="btn small" id="helpClose">닫기</button></h3>
+    <h4>시간 입력</h4>
+    <ul>
+      <li>셀에 시/분을 직접 입력하거나, 아래 <b>시간 입력</b>을 눌러 시작/종료 시각을 넣습니다.</li>
+      <li>시각은 24시 기준이며 <b>930</b>, <b>09:30</b>처럼 입력합니다. 종료가 시작보다 이르면 익일 근무로 계산합니다.</li>
+      <li>휴게 시간은 4시간 미만 0분, 4~9시간 미만 30분, 9시간 이상 60분이 제안되며 수정할 수 있습니다.</li>
+      <li>시작/종료를 넣은 날은 시/분 입력이 잠깁니다. <b>시간 삭제</b>를 누르면 풀립니다.</li>
+    </ul>
+    <h4>휴일 · 연차</h4>
+    <ul>
+      <li><b>휴일</b>: 셀의 날짜 부분을 더블클릭. 입력 시간이 지워지고 합계와 의무시간에서 빠집니다.</li>
+      <li><b>연차</b>: 셀을 1초 이상 누르기. 근무로 계산하며, 입력된 시간이 없으면 8시간이 들어갑니다.</li>
+    </ul>
+    <h4>여러 날 한꺼번에</h4>
+    <ul><li>드래그 또는 Shift+클릭으로 셀을 고른 뒤 그중 하나에 입력하면 모두 반영됩니다(휴일 제외).</li></ul>
+    <h4>의무시간</h4>
+    <ul><li>min(평일 수×8, 역일÷7×40)으로 자동 계산합니다. 직접 입력하면 그 값이 우선이고, 비우면 자동으로 돌아갑니다.</li></ul>
+    <h4>저장</h4>
+    <ul><li>모든 입력은 이 브라우저에 자동 저장됩니다. <b>근무시간 계산기.bat</b>으로 실행하면 값을 바꿀 때마다 백업 파일(app\backup_auto.txt)에도 자동 반영됩니다.</li></ul>
+  </div>
+</div>
+
+<div class="overlay" id="alertOverlay" role="alertdialog" aria-label="근무 알림">
+  <div class="modal">
+    <h3 style="justify-content:center">⏰ 근무 알림</h3>
+    <div id="alertList"></div>
+    <button class="btn primary" id="alertOk">확인</button>
+  </div>
+</div>
+<div id="toast" role="status"></div>
 
 <script>
 "use strict";
 /* ================= 저장 구조 ================= */
-const LS_KEY = "calc_wo…e_v1";
+const LS_KEY = "calc_working_time_v1";
+const OLD_LS_KEY = "calc_wo\u2026e_v1";   // v1.1까지 실제로 쓰이던 깨진 키 — 새 키가 없을 때 1회 이관
+const TOAST_SERVER = "http://127.0.0.1:8737";              // 선택 사항: BAT로 여는 로컬 서버
+const ON_SERVER = location.origin === TOAST_SERVER;
+let serverOnline = false;
 let boot = true;   // 시작 시 기본 월 자동 채우기 저장은 타임스탬프/미러 생략 (서버 최신 데이터 우선)
 let store = loadStore();
 let ym = ymOf(new Date());
 
-function loadStore(){
+function esc(s){ return String(s).replace(/[&<>"']/g, c=>"&#" + c.charCodeAt(0) + ";"); }
+/* 월 데이터가 이 앱의 형식인지 확인 (복구 파일/저장값 공통) */
+function validStore(s){
+  return !!s && typeof s === "object" && !!s.months && typeof s.months === "object" &&
+         Object.values(s.months).every(m=>m && typeof m.days === "object" && m.days);
+}
+function parseStore(text){
   try{
-    const s = JSON.parse(localStorage.getItem(LS_KEY));
-    if(s && typeof s === "object" && s.months){
-      migrateAlarms(s);
-      return s;
-    }
+    const s = JSON.parse(text);
+    if(validStore(s)){ migrateAlarms(s); return s; }
   }catch(e){}
-  return { months:{} };
+  return null;
+}
+function loadStore(){
+  return parseStore(localStorage.getItem(LS_KEY)) || parseStore(localStorage.getItem(OLD_LS_KEY)) || { months:{} };
 }
 // 구버전(매일 반복형, fireAt 없음) 알림 마이그레이션: 다음 도래 시각으로 1회성 발동 시각 부여
 function migrateAlarms(s){
-  if(!s.alarms || !Array.isArray(s.alarms)) return;
-  const now = new Date();
+  if(!Array.isArray(s.alarms)){ s.alarms = []; return; }
   s.alarms = s.alarms.filter(a=>{
     if(a.fireAt) return true;
-    if(a.mode === "time" && a.time){
-      const t = new Date();
-      t.setHours(+a.time.slice(0,2), +a.time.slice(3), 0, 0);
-      if(t <= now) t.setDate(t.getDate()+1);
-      a.fireAt = t.getTime();
-      return true;
-    }
+    if(a.mode === "time" && a.time){ a.fireAt = nextTime(a.time); return true; }
     return false;   // fireAt 없는 경과형(구버전 잔여)은 제거
   });
+}
+/* "HH:MM"이 다음으로 도래하는 시각 (오늘 이미 지났으면 내일) */
+function nextTime(hm){
+  const t = new Date();
+  t.setHours(+hm.slice(0,2), +hm.slice(3), 0, 0);
+  if(t <= new Date()) t.setDate(t.getDate()+1);
+  return t.getTime();
 }
 function saveStore(){
   if(!boot) store.savedAt = new Date().toISOString();
@@ -319,21 +347,36 @@ function saveStore(){
   stampSaved();
   if(!boot) mirrorBackup();
 }
+/* 데이터 전체 교체 (복구/스냅샷/동기화 공통) */
+function replaceStore(s){
+  migrateAlarms(s);
+  store = s;
+  render();
+  renderAlarms();
+}
+/* 같은 브라우저의 다른 탭에서 저장하면 바로 따라간다 (오래된 탭이 최신 입력을 덮어쓰지 않도록) */
+window.addEventListener("storage", e=>{
+  if(e.key !== LS_KEY || !e.newValue) return;
+  const s = parseStore(e.newValue);
+  if(s) replaceStore(s);
+});
 /* 앱 폴더 자동 백업 미러 (서버 실행 시에만): POST /backup → backup_auto.txt */
 function mirrorBackup(){
-  try{
-    fetch(TOAST_SERVER + "/backup", {
-      method: "POST",
-      headers: { "Content-Type": "text/plain; charset=utf-8" },
-      body: backupPayload()
-    }).catch(()=>{});
-  }catch(e){}
+  if(!ON_SERVER && !serverOnline) return;
+  const body = backupPayload();
+  fetch(TOAST_SERVER + "/backup", {
+    method: "POST",
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
+    body, keepalive: body.length < 20000   // 입력 직후 창을 닫아도 전송 완료 (브라우저 한도 64KB)
+  }).then(r=>{
+    document.getElementById("syncStamp").textContent = r.ok
+      ? "자동 백업 " + new Date().toLocaleTimeString("ko-KR",{hour12:false}) : "⚠ 자동 백업 실패";
+  }).catch(()=>{ document.getElementById("syncStamp").textContent = "⚠ 자동 백업 실패 (도우미 꺼짐)"; });
 }
 function stampSaved(){
+  const at = Date.parse(store.savedAt);
   document.getElementById("savedStamp").textContent =
-    "최종 저장: " + new Date().toLocaleString("ko-KR",{hour12:false});
-  const n = Object.keys(store.months).length;
-  document.getElementById("monthCount").textContent = n ? "· 저장된 월 " + n + "개" : "";
+    at ? "최종 저장 " + new Date(at).toLocaleString("ko-KR",{hour12:false}) : "";
 }
 function ymOf(d){ return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0"); }
 function monthData(){
@@ -363,7 +406,7 @@ function calcRequired(ymKey, data){
   for(let d=1; d<=dim; d++){
     const dow = new Date(y, m-1, d).getDay();
     if(dow === 0 || dow === 6) continue;
-    const day = data.days[dayKey(d)];
+    const day = data.days[ymKey + "-" + String(d).padStart(2,"0")];
     if(day && day.holiday) continue;   // 화면 지정 휴일 제외
     wd++;
   }
@@ -378,18 +421,16 @@ function effectiveRequired(ymKey, data){
 // 24시 키보드 입력 파싱: "9:05" "09:05" "905" "0905" "9" → "HH:MM" (실패 시 null)
 function parseHMInput(s){
   if(!s) return null;
-  const digits = String(s).replace(/\D/g,"");
   let h, m;
-  if(digits.length === 1){ h = +digits; m = 0; }
-  else if(digits.length === 2){ h = +digits; m = 0; }
-  else if(digits.length === 3){ h = +digits.slice(0,1); m = +digits.slice(1); }
-  else if(digits.length === 4){ h = +digits.slice(0,2); m = +digits.slice(2); }
-  else return null;
-  if(digits.includes(":")){
-    const p = String(s).split(":");
-    h = +p[0]; m = p[1] === "" ? 0 : +p[1];
+  const p = String(s).trim().match(/^(\d{1,2})[:：](\d{0,2})$/);
+  if(p){ h = +p[1]; m = +p[2]; }
+  else{
+    const digits = String(s).replace(/\D/g,"");
+    if(digits.length < 1 || digits.length > 4) return null;
+    const cut = digits.length <= 2 ? digits.length : digits.length - 2;
+    h = +digits.slice(0, cut); m = +digits.slice(cut);
   }
-  if(isNaN(h) || isNaN(m) || h < 0 || h > 23 || m < 0 || m > 59) return null;
+  if(h > 23 || m > 59) return null;
   return String(h).padStart(2,"0") + ":" + String(m).padStart(2,"0");
 }
 function hmToMin(hm){ const p = hm.split(":"); return (+p[0])*60 + (+p[1]); }
@@ -411,19 +452,12 @@ function fmtH(h){
 }
 
 /* ================= 달력 렌더 (토/일 미표시, 5열) ================= */
-const DOW = ["일","월","화","수","목","금","토"];
 /* 멀티 선택 상태 (현재 화면의 셀 키 모음) */
 const selKeys = new Set();
 function renderSelInfo(){
   const el = document.getElementById("selInfo");
-  const btn = document.getElementById("selClear");
-  if(selKeys.size > 0){
-    el.textContent = "선택 " + selKeys.size + "개 — 입력/시간 팝업 적용이 선택 셀 전체에 일괄 반영됩니다";
-    btn.style.display = "";
-  }else{
-    el.textContent = "";
-    btn.style.display = "none";
-  }
+  el.textContent = selKeys.size ? "선택 " + selKeys.size + "개 — 하나에 입력하면 모두 반영됩니다" : "";
+  document.getElementById("selBar").style.display = selKeys.size ? "" : "none";
 }
 /* 선택 변경은 render()를 부르지 않고 .sel 클래스만 토글한다.
    render()는 셀 DOM을 재생성하므로 드래그 중 포인터 이벤트가 끊기고 Shift 연속 선택이 깨진다. */
@@ -464,7 +498,7 @@ function render(){
   const todayKey = ymOf(new Date()) + "-" + String(new Date().getDate()).padStart(2,"0");   // 오늘 셀 키
   const g = document.getElementById("calGrid");
   g.innerHTML = "";
-  const lead = first.getDay() === 0 ? 0 : first.getDay() - 1;   // 월~금 5열 기준 선행 빈칸
+  const lead = first.getDay() % 6 === 0 ? 0 : first.getDay() - 1;   // 월~금 5열 기준 선행 빈칸 (1일이 주말이면 월요일부터)
   for(let i=0;i<lead;i++){
     const b = document.createElement("div");
     b.className = "cell blank";
@@ -484,17 +518,17 @@ function render(){
     const h = (day.hours != null && !isNaN(parseFloat(day.hours))) ? parseFloat(day.hours) : null;
     const hh = h != null ? Math.floor(h + 1e-9) : "";
     const mm = h != null ? Math.round((h - hh)*60) : "";
-    let html = `<div class="daynum"><span class="num">${d}</span><span class="dow">${DOW[dow]}</span></div>`;
+    let html = `<div class="daynum">${d}</div>`;
     html += `<div class="hmRow">
-        <input type="number" class="hoursInput" min="0" max="24" step="1" placeholder="00" value="${hh}" data-key="${key}" ${day.holiday || (day.start && day.end) ? "disabled" : ""}>
-        <input type="number" class="minInput" min="0" max="59" step="1" placeholder="00" value="${mm}" data-key="${key}" ${day.holiday || (day.start && day.end) ? "disabled" : ""}>
+        <input type="number" class="hoursInput" min="0" max="24" step="1" placeholder="00" value="${hh}" data-key="${key}" aria-label="${d}일 시간" ${day.holiday || (day.start && day.end) ? "disabled" : ""}><span class="colon">:</span>
+        <input type="number" class="minInput" min="0" max="59" step="1" placeholder="00" value="${mm}" data-key="${key}" aria-label="${d}일 분" ${day.holiday || (day.start && day.end) ? "disabled" : ""}>
       </div>`;
     const has = day.start && day.end;
     if(day.holiday){
-      html += `<div class="timerange" data-key="${key}">${has ? day.start + "–" + day.end + " (휴일)" : "휴일 · 제외"}</div>`;
+      html += `<div class="timerange" data-key="${key}">합계 제외</div>`;
       html += `<span class="holidayBadge">휴일</span>`;
     }else{
-      html += `<div class="timerange${has ? "" : " empty"}" data-key="${key}">${has ? day.start + "–" + day.end : "⏱ 시간 입력"}</div>`;
+      html += `<button class="timerange${has ? "" : " empty"}" data-key="${key}">${has ? esc(day.start + "–" + day.end) : "시간 입력"}</button>`;
     }
     if(day.vacation) html += `<span class="vacationBadge">연차</span>`;
     cell.innerHTML = html;
@@ -507,15 +541,23 @@ function render(){
 /* ================= 요약 ================= */
 function updateSummary(){
   const data = monthData();
-  let total = 0;
+  const now = new Date();
+  const todayKey = ymOf(now) + "-" + String(now.getDate()).padStart(2,"0");
+  let total = 0, past = 0;   // past: 화면의 월 1일부터 어제까지 (지난달은 전체, 다음 달은 0)
   for(const k in data.days){
     const d = data.days[k];
     if(d.holiday){ continue; }
-    total += parseFloat(d.hours) || 0;
+    const min = Math.round((parseFloat(d.hours) || 0) * 60);
+    total += min;
+    if(k < todayKey) past += min;   // 분 단위로 합산 (소수 2자리 저장값의 오차 누적 방지)
   }
-  total = Math.round(total*100)/100;
+  total /= 60;
   document.getElementById("sumTotal").textContent = fmtH(total);
   const req = effectiveRequired(ym, data);
+  const rate = req > 0 ? Math.round(past/60/req*100) : null;
+  document.getElementById("sumPast").textContent = past ? fmtH(past/60) : "0시간";
+  document.getElementById("pastRate").textContent = rate == null ? "" : "의무의 " + rate + "%";
+  document.getElementById("progressBar").style.width = Math.min(100, rate || 0) + "%";
   const el = document.getElementById("sumDiff");
   el.className = "value";
   el.style.color = "";
@@ -581,7 +623,7 @@ grid.addEventListener("input", e=>{
         he.value = ch;
         me.value = hours != null ? Math.round((hours - ch)*60) : "";
         const tr = grid.querySelector(`.timerange[data-key="${k}"]`);
-        if(tr){ tr.textContent = "⏱ 시간 입력"; tr.classList.add("empty"); }
+        if(tr){ tr.textContent = "시간 입력"; tr.classList.add("empty"); }
       }
       n++;
     });
@@ -605,8 +647,9 @@ function openModal(key){
   document.getElementById("modalTitle").textContent = key + " 근무 시간";
   mStart.value = day.start || "";
   mEnd.value = day.end || "";
-  // 저장된 제외 시간이 있으면 제안값으로 덮어쓰지 않고 유지
-  breakTouched = (day.break != null);
+  // 직접 수정한 제외 시간만 유지 — 자동 제안값 그대로였다면 시각을 바꿀 때 다시 제안
+  const raw = rawMins(day.start, day.end);
+  breakTouched = day.break != null && (raw == null || day.break !== suggestBreakMin(raw));
   mBreak.value = (day.break != null) ? day.break : "";
   refreshBreakSuggestion();
   updatePreview();
@@ -619,18 +662,18 @@ function refreshBreakSuggestion(){
   const raw = rawMins(mStart.value, mEnd.value);
   const note = document.getElementById("brkNote");
   if(raw == null){
-    note.textContent = "시간을 입력하면 휴게 시간이 자동 제안됩니다 (4시간 미만 0분 / 4시간 이상 9시간 미만 30분 / 9시간 이상 60분).";
+    note.textContent = "시각을 넣으면 자동 제안됩니다.";
     return;
   }
   const sug = suggestBreakMin(raw);
   if(!breakTouched) mBreak.value = sug;
-  note.textContent = `자동 제안: ${sug}분 (4시간 미만 0분 / 4~9시간 미만 30분 / 9시간 이상 60분) — 직접 수정 가능`;
+  note.textContent = `자동 제안 ${sug}분 (수정 가능)`;
 }
 function updatePreview(){
   const pv = document.getElementById("preview");
   const raw = rawMins(mStart.value, mEnd.value);
   if(raw == null){
-    pv.textContent = "시작/종료 시간을 모두 입력하면 계산됩니다. (24시 기준, 예: 09:00 / 18:30)";
+    pv.textContent = "시작과 종료를 24시 기준으로 입력하세요. (예: 0900, 18:30)";
     return;
   }
   const brk = Math.max(0, parseFloat(mBreak.value) || 0);
@@ -653,7 +696,8 @@ document.getElementById("mApply").addEventListener("click", ()=>{
   const brk = Math.max(0, parseFloat(mBreak.value) || 0);
   const hours = Math.max(0, Math.round((raw - brk)/60*100)/100);
   const data = monthData();
-  const day = data.days[modalKey] || (data.days[modalKey] = {});
+  const key = modalKey;   // closeModal()이 modalKey를 비우므로 보관
+  const day = data.days[key] || (data.days[key] = {});
   day.start = s;
   day.end = e;
   day.break = brk;
@@ -674,9 +718,8 @@ document.getElementById("mApply").addEventListener("click", ()=>{
   render();
   closeModal();
   toast(batch ? "선택 " + (batch+1) + "개 셀에 " + s + "–" + e + " (" + fmtH(hours) + ") 일괄 반영"
-              : modalKeyLabel() + ": " + fmtH(hours) + " 반영");
+              : key + ": " + fmtH(hours) + " 반영");
 });
-function modalKeyLabel(){ return modalKey; }
 document.getElementById("mClear").addEventListener("click", ()=>{
   const data = monthData();
   const day = data.days[modalKey];
@@ -690,13 +733,21 @@ document.getElementById("mClear").addEventListener("click", ()=>{
       batch++;
     });
   }
-  if(day){ delete day.start; delete day.end; delete day.break; saveStore(); render(); }
+  if(day){ delete day.start; delete day.end; delete day.break; }
+  saveStore();
+  render();
   closeModal();
   if(batch) toast("선택 " + (batch+1) + "개 셀의 시간 삭제");
 });
 document.getElementById("mClose").addEventListener("click", closeModal);
 overlay.addEventListener("click", e=>{ if(e.target === overlay) closeModal(); });
-document.addEventListener("keydown", e=>{ if(e.key === "Escape") closeModal(); });
+overlay.addEventListener("keydown", e=>{ if(e.key === "Enter" && e.target.matches("input")) document.getElementById("mApply").click(); });
+document.addEventListener("keydown", e=>{
+  if(e.key !== "Escape") return;
+  closeModal(); closeEstimate();
+  alarmOverlay.style.display = "none"; helpOverlay.style.display = "none";
+  document.getElementById("dataMenu").open = false;
+});
 
 /* ================= 클릭 위임 ================= */
 grid.addEventListener("click", e=>{
@@ -718,7 +769,7 @@ document.addEventListener("click", e=>{
   if(justDragged()) return;   // 드래그 종료 클릭은 해제 대상 아님
   if(selKeys.size === 0) return;
   if(e.target.closest(".cell:not(.blank)")) return;                        // 일별 셀 클릭은 선택 유지
-  if(e.target.closest("#overlay, #estOverlay, #helpOverlay")) return;      // 모달 내 조작은 선택 유지 (일괄 반영용)
+  if(e.target.closest(".overlay")) return;      // 모달 내 조작은 선택 유지 (일괄 반영용)
   clearSel();
 });
 
@@ -778,11 +829,12 @@ function toggleVacation(key){
   }else{
     day.vacation = true;
     day.holiday = false;    // 휴일과 연차 중복 불가: 휴일 → 롱프레스 시 연차로 전환
-    // 시간은 유지, 합계에도 포함
+    // 시간은 유지, 합계에도 포함. 비어 있으면(휴일에서 전환 등) 1일 8시간으로 인정
+    if(day.hours == null) day.hours = 8;
   }
   saveStore();
   render();
-  toast(key + (day.vacation ? " 연차 지정 (입력 시간 유지)" : " 연차 해제"));
+  toast(key + (day.vacation ? " 연차 지정 (" + fmtH(day.hours) + " 인정)" : " 연차 해제"));
 }
 
 function toggleHoliday(key){
@@ -833,6 +885,15 @@ function defaultBackupName(){
   const t = new Date(), p = n => String(n).padStart(2,"0");
   return `근무시간백업_${t.getFullYear()}${p(t.getMonth()+1)}${p(t.getDate())}_${p(t.getHours())}${p(t.getMinutes())}.txt`;
 }
+function downloadText(name, text, type){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: type + ";charset=utf-8" }));
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+}
 document.getElementById("btnBackup").addEventListener("click", async ()=>{
   const data = backupPayload();
   if(window.showSaveFilePicker){
@@ -850,14 +911,7 @@ document.getElementById("btnBackup").addEventListener("click", async ()=>{
       if(err && err.name === "AbortError") return;
     }
   }
-  const blob = new Blob([data], { type:"text/plain;charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = defaultBackupName();
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+  downloadText(defaultBackupName(), data, "text/plain");
   toast("백업 파일 다운로드 완료 (전체 월 데이터)");
 });
 
@@ -885,18 +939,16 @@ function applyRestore(text){
   let obj;
   try{ obj = JSON.parse(text); }
   catch(err){ toast("복구 실패: 텍스트가 백업 형식(JSON)이 아닙니다."); return; }
-  const s = (obj && obj.store && obj.store.months) ? obj.store
-          : (obj && obj.months) ? obj : null;
-  if(!s){ toast("복구 실패: 이 앱의 백업 파일이 아닙니다."); return; }
+  const s = (obj && obj.store) || obj;
+  if(!validStore(s)){ toast("복구 실패: 이 앱의 백업 파일이 아닙니다."); return; }
   const months = Object.keys(s.months).length;
   if(!confirm(`복원 파일의 월 ${months}개 데이터로 기존 데이터를 모두 교체합니다.\n계속할까요?`)) return;
-  store = s;
+  replaceStore(s);
   saveStore();
-  render();
   toast(`복구 완료: ${months}개 월 데이터 적용`);
 }
 
-/* ================= 스냅샷에서 복구 (서버 실행 시에만 표시) ================= */
+/* ================= 스냅샷에서 복구 (로컬 서버 실행 시에만 표시) ================= */
 function loadSnapshots(){
   try{
     const s = document.createElement("script");
@@ -908,9 +960,7 @@ function loadSnapshots(){
       const pick = document.getElementById("snapPick");
       const btn = document.getElementById("btnSnapRestore");
       const sc = document.getElementById("btnShortcut");
-      const sep = document.getElementById("snapSep");
       sc.style.display = "";
-      sep.style.display = "";
       if(list.length === 0){ pick.style.display = "none"; btn.style.display = "none"; return; }
       pick.innerHTML = '<option value="">스냅샷 선택…</option>' +
         list.map(x=>`<option value="${x.d}">${x.d} (${x.kb}KB)</option>`).join("");
@@ -931,14 +981,11 @@ document.getElementById("btnSnapRestore").addEventListener("click", ()=>{
       const data = window.__snapshotData;
       delete window.__snapshotData;
       s.remove();
-      if(!data || !data.store || !data.store.months){ toast("스냅샷 형식이 올바르지 않습니다."); return; }
+      if(!data || !validStore(data.store)){ toast("스냅샷 형식이 올바르지 않습니다."); return; }
       const months = Object.keys(data.store.months).length;
       if(!confirm(`${d} 시점의 스냅샷(월 ${months}개)으로 기존 데이터를 모두 교체합니다.\n계속할까요?`)) return;
-      store = data.store;
-      migrateAlarms(store);
+      replaceStore(data.store);
       saveStore();
-      render();
-      renderAlarms();
       toast(`스냅샷 복구 완료: ${d} 시점 (${months}개 월)`);
     };
     s.onerror = ()=>{ s.remove(); toast("스냅샷을 읽을 수 없습니다 (서버 확인)."); };
@@ -949,77 +996,16 @@ document.getElementById("btnShortcut").addEventListener("click", ()=>{
   new Image().src = TOAST_SERVER + "/shortcut?_=" + Date.now();
   toast("바탕화면에 바로가기를 생성했습니다 (창이 꺼져 있으면 잠시 후 확인).");
 });
-setInterval(loadSnapshots, 300000);
 
-/* ================= 도움말 (README.md 모달) ================= */
-function mdToHtml(md){
-  const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-  const inline = s => esc(s)
-    .replace(/`([^`]+)`/g, "<code>$1</code>")
-    .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
-  const lines = md.split(/\r?\n/);
-  let out = [], inCode = false, inList = false, inTable = false;
-  const closeList = ()=>{ if(inList){ out.push("</ul>"); inList = false; } };
-  const closeTable = ()=>{ if(inTable){ out.push("</table>"); inTable = false; } };
-  for(const raw of lines){
-    const line = raw;
-    if(line.trim().startsWith("```")){
-      closeList(); closeTable();
-      if(!inCode){ out.push("<pre><code>"); inCode = true; }
-      else { out.push("</code></pre>"); inCode = false; }
-      continue;
-    }
-    if(inCode){ out.push(esc(line)+"\n"); continue; }
-    const h = line.match(/^(#{1,4})\s+(.*)/);
-    if(h){ closeList(); closeTable(); const lv = Math.min(h[1].length+1, 4); out.push(`<h${lv}>${inline(h[2])}</h${lv}>`); continue; }
-    const tr = line.match(/^\s*\|(.+)\|\s*$/);
-    if(tr){
-      closeList();
-      const cells = tr[1].split("|").map(c=>c.trim());
-      if(cells.every(c=>/^:?-{2,}:?$/.test(c))) continue;   // separator row
-      if(!inTable){ out.push("<table>"); inTable = true;
-        out.push("<tr>"+cells.map(c=>`<th>${inline(c)}</th>`).join("")+"</tr>");
-      }else{
-        out.push("<tr>"+cells.map(c=>`<td>${inline(c)}</td>`).join("")+"</tr>");
-      }
-      continue;
-    }
-    closeTable();
-    const li = line.match(/^\s*[-*]\s+(.*)/);
-    if(li){ if(!inList){ out.push("<ul>"); inList = true; } out.push(`<li>${inline(li[1])}</li>`); continue; }
-    closeList();
-    if(line.trim() === "") continue;
-    out.push(`<p>${inline(line)}</p>`);
-  }
-  if(inCode) out.push("</code></pre>");
-  closeList(); closeTable();
-  return out.join("");
-}
-document.getElementById("btnHelp").addEventListener("click", ()=>{
-  const ov = document.getElementById("helpOverlay");
-  const body = document.getElementById("helpBody");
-  body.textContent = "설명서를 불러오는 중…";
-  ov.style.display = "flex";
-  try{
-    const s = document.createElement("script");
-    s.src = TOAST_SERVER + "/help.js?_=" + Date.now();
-    s.onload = ()=>{
-      const md = window.__helpMd;
-      delete window.__helpMd;
-      s.remove();
-      body.innerHTML = md ? mdToHtml(md) : "README.md를 읽을 수 없습니다.";
-    };
-    s.onerror = ()=>{ s.remove(); body.innerHTML = "서버가 실행 중이 아니어서 README를 읽을 수 없습니다.<br>`근무시간 계산기.bat` 실행 후 다시 시도하세요."; };
-    document.head.appendChild(s);
-  }catch(e){
-    body.innerHTML = "도움말을 불러올 수 없습니다.";
-  }
-});
-document.getElementById("helpClose").addEventListener("click", ()=>{
-  document.getElementById("helpOverlay").style.display = "none";
-});
-document.getElementById("helpOverlay").addEventListener("click", e=>{
-  if(e.target.id === "helpOverlay") e.target.style.display = "none";
+/* ================= 도움말 / 데이터 메뉴 ================= */
+const helpOverlay = document.getElementById("helpOverlay");
+document.getElementById("btnHelp").addEventListener("click", ()=>{ helpOverlay.style.display = "flex"; });
+document.getElementById("helpClose").addEventListener("click", ()=>{ helpOverlay.style.display = "none"; });
+helpOverlay.addEventListener("click", e=>{ if(e.target === helpOverlay) helpOverlay.style.display = "none"; });
+/* 메뉴: 항목 실행 또는 바깥 클릭 시 닫기 */
+document.addEventListener("click", e=>{
+  const menu = document.getElementById("dataMenu");
+  if(!menu.contains(e.target) || e.target.closest(".menuBody button")) menu.open = false;
 });
 
 /* ================= 예상시간 (저장 없는 미리보기 모달) ================= */
@@ -1032,18 +1018,18 @@ function estRefreshBreak(){
   const raw = rawMins(eStart.value, eEnd.value);
   const note = document.getElementById("estBrkNote");
   if(raw == null){
-    note.textContent = "시간을 입력하면 휴게 시간이 자동 제안됩니다 (4시간 미만 0분 / 4시간 이상 9시간 미만 30분 / 9시간 이상 60분).";
+    note.textContent = "시각을 넣으면 자동 제안됩니다.";
     return;
   }
   const sug = suggestBreakMin(raw);
   if(!estBreakTouched) eBreak.value = sug;
-  note.textContent = `자동 제안: ${sug}분 (4시간 미만 0분 / 4~9시간 미만 30분 / 9시간 이상 60분) — 직접 수정 가능`;
+  note.textContent = `자동 제안 ${sug}분 (수정 가능)`;
 }
 function estUpdatePreview(){
   const pv = document.getElementById("estPreview");
   const raw = rawMins(eStart.value, eEnd.value);
   if(raw == null){
-    pv.textContent = "시작/종료 시간을 모두 입력하면 계산됩니다. (24시 기준, 예: 09:00 / 18:30)";
+    pv.textContent = "시작과 종료를 24시 기준으로 입력하세요. (예: 0900, 18:30)";
     return;
   }
   const brk = Math.max(0, parseFloat(eBreak.value) || 0);
@@ -1069,7 +1055,7 @@ document.getElementById("eClear").addEventListener("click", ()=>{
   estRefreshBreak(); estUpdatePreview();
 });
 estOverlay.addEventListener("click", e=>{ if(e.target === estOverlay) closeEstimate(); });
-document.addEventListener("keydown", e=>{ if(e.key === "Escape") closeEstimate(); });
+
 /* ================= 토스트 ================= */
 let toastTimer = null;
 function toast(msg){
@@ -1080,7 +1066,11 @@ function toast(msg){
   toastTimer = setTimeout(()=>{ t.style.display = "none"; }, 2600);
 }
 
-/* ================= 알림 (지정 시각 도착 / 지정 시간 경과) ================= */
+/* ================= 알림 (서버 불필요) =================
+   1) 화면 알림창 + 소리 + 탭 제목  — 항상
+   2) Windows 알림 (브라우저 Notification) — 권한 허용 시. file://로 열어도 동작
+      권한이 없으면 로컬 서버 토스트 → 팝업 창 순으로 대신 시도
+   창을 닫은 뒤에도 필요한 알림은 캘린더 파일(.ics)로 내보낸다. */
 function alarms(){
   if(!store.alarms) store.alarms = [];
   return store.alarms;
@@ -1107,255 +1097,274 @@ function beep(){
     o.start(t0+off); o.stop(t0+off+0.22);
   });
 }
-function currentHM(){
-  const d = new Date();
-  return String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
-}
+function alarmMode(){ return document.querySelector('input[name="alarmMode"]:checked').value; }
 function addAlarm(){
-  const mode = document.querySelector('input[name="alarmMode"]:checked').value;
-  const list = alarms();
-  if(mode === "time"){
-    const hm = parseHMInput(document.getElementById("alarmTime").value);
-    if(!hm){ toast("알림 시각을 24시로 입력하세요 (예: 18:00, 930)."); return; }
-    const msg = document.getElementById("alarmMsg").value.trim();
-    // 1회성: 오늘/내일 중 다음 도래 시점 1회만 발동
-    const target = new Date();
-    target.setHours(+hm.slice(0,2), +hm.slice(3), 0, 0);
-    if(target <= new Date()) target.setDate(target.getDate()+1);
-    list.push({ id: Date.now(), mode: "time", time: hm, fireAt: target.getTime(), msg });
-    toast("알림 추가: " + hm + "에 1회 알림");
+  const msg = document.getElementById("alarmMsg").value.trim();
+  const a = { id: Date.now(), mode: alarmMode(), msg };
+  if(a.mode === "time"){
+    a.time = parseHMInput(document.getElementById("alarmTime").value);
+    if(!a.time){ toast("알림 시각을 24시로 입력하세요 (예: 18:00, 930)."); return; }
+    a.fireAt = nextTime(a.time);   // 1회성: 다음 도래 시점에 한 번만
   }else{
     const h = Math.max(0, parseFloat(document.getElementById("alarmH").value) || 0);
     const m = Math.max(0, parseFloat(document.getElementById("alarmM").value) || 0);
     if(h*60 + m < 1){ toast("경과 시간을 1분 이상 입력하세요."); return; }
-    const msg = document.getElementById("alarmMsg").value.trim();
-    const fireAt = Date.now() + (h*3600 + m*60) * 1000;
-    list.push({ id: Date.now(), mode: "elapsed", fireAt, label: fmtH(h + m/60) + " 후", msg });
-    toast("알림 추가: " + fmtH(h + m/60) + " 후 1회 알림");
+    a.fireAt = Date.now() + (h*60 + m) * 60000;
+    a.label = fmtH(h + m/60) + " 후";
   }
+  alarms().push(a);
   saveStore();
   renderAlarms();
+  document.getElementById("alarmMsg").value = "";
+  toast("알림 추가: " + fmtWhen(a.fireAt));
+  askPermission();
 }
+function fmtWhen(ms){
+  const d = new Date(ms), now = new Date();
+  const hm = d.toLocaleTimeString("ko-KR",{hour12:false, hour:"2-digit", minute:"2-digit"});
+  const days = Math.round((new Date(d).setHours(0,0,0,0) - now.setHours(0,0,0,0)) / 86400000);
+  return (days === 0 ? "" : days === 1 ? "내일 " : (d.getMonth()+1) + "/" + d.getDate() + " ") + hm;
+}
+let alarmHtml = null;
 function renderAlarms(){
-  const box = document.getElementById("alarmList");
-  const list = alarms();
-  box.innerHTML = "";
-  if(!list.length){
-    const e = document.createElement("div");
-    e.style.cssText = "font-size:11px;color:var(--muted)";
-    e.textContent = "설정된 알림 없음";
-    box.appendChild(e);
-  }else{
-    list.forEach(a=>{
-      const row = document.createElement("div");
-      row.className = "alarmItem";
-      const label = (a.mode === "time" ? "⏰ " + a.time : "⏳ " + a.label) + (a.msg ? " · " + a.msg : "");
-      const ms = a.fireAt - Date.now();
-      const remain = ms > 0 ? "발동까지 " + fmtH(Math.ceil(ms/60000)/60) : "발동 대기";
-      row.innerHTML = `<span class="alarmLabel">${label}</span><span class="alarmRemain">${remain}</span>` +
-                      `<button class="alarmDel" data-id="${a.id}" title="삭제">✕</button>`;
-      box.appendChild(row);
-    });
-  }
-  renderAlarmLog();
-  updateAlarmSummary();
+  const list = alarms().slice().sort((a,b)=>a.fireAt - b.fireAt);
+  const html = list.map(a=>{
+    const ms = a.fireAt - Date.now();
+    return `<div class="alarmItem"><span class="alarmLabel">${esc(fmtWhen(a.fireAt))}${a.msg ? " · " + esc(a.msg) : ""}</span>` +
+      `<span class="alarmRemain">${ms > 0 ? fmtH(Math.ceil(ms/60000)/60) + " 남음" : "곧 울림"}</span>` +
+      `<button class="btn small" data-act="ics" data-id="${esc(a.id)}" title="캘린더 일정 파일(.ics) 받기 — 창을 닫아도 캘린더 앱이 알려 줍니다">캘린더</button>` +
+      `<button class="btn small" data-act="del" data-id="${esc(a.id)}" title="삭제" aria-label="알림 삭제">✕</button></div>`;
+  }).join("") || '<span class="muted">설정된 알림이 없습니다.</span>';
+  // 매초 호출되므로 내용이 바뀔 때만 DOM 갱신 (버튼을 누르는 도중 교체되면 클릭이 유실됨)
+  if(html !== alarmHtml){ alarmHtml = html; document.getElementById("alarmList").innerHTML = html; }
+  const badge = document.getElementById("alarmBadge");
+  badge.style.display = list.length ? "" : "none";
+  if(badge.textContent !== String(list.length)) badge.textContent = list.length;
 }
 function renderAlarmLog(){
-  const head = document.getElementById("alarmLogHead");
-  const box = document.getElementById("alarmLog");
   const log = store.alarmLog || [];
-  box.innerHTML = "";
-  head.style.display = log.length ? "flex" : "none";
-  log.slice().reverse().slice(0, 12).forEach(e=>{
-    const row = document.createElement("div");
-    row.className = "alarmItem";
-    row.innerHTML = `<span class="alarmLabel">✔ ${e.label}</span>` +
-                    `<span class="alarmRemain">${new Date(e.firedAt).toLocaleString("ko-KR",{hour12:false})} 실행</span>`;
-    box.appendChild(row);
-  });
+  document.getElementById("alarmLogBox").style.display = log.length ? "" : "none";
+  document.getElementById("alarmLog").innerHTML = log.slice(-12).reverse().map(e=>
+    `<div class="alarmItem"><span class="alarmLabel">${esc(e.label)}</span>` +
+    `<span class="alarmRemain">${new Date(e.firedAt).toLocaleString("ko-KR",{hour12:false})}</span></div>`).join("");
 }
+const alarmOverlay = document.getElementById("alarmOverlay");
+document.getElementById("btnAlarm").addEventListener("click", ()=>{
+  updatePermState(); renderAlarms(); renderAlarmLog();
+  alarmOverlay.style.display = "flex";
+});
+document.getElementById("alarmClose").addEventListener("click", ()=>{ alarmOverlay.style.display = "none"; });
+alarmOverlay.addEventListener("click", e=>{ if(e.target === alarmOverlay) alarmOverlay.style.display = "none"; });
+document.getElementById("alarmAdd").addEventListener("click", addAlarm);
+["alarmTime","alarmH","alarmM","alarmMsg"].forEach(id=>
+  document.getElementById(id).addEventListener("keydown", e=>{ if(e.key === "Enter" && !e.isComposing) addAlarm(); }));
 document.getElementById("alarmLogClear").addEventListener("click", ()=>{
   store.alarmLog = [];
   saveStore();
   renderAlarmLog();
 });
-document.getElementById("alarmAdd").addEventListener("click", addAlarm);
-/* 알림 접기/펼치기 */
-function setAlarmOpen(open){
-  const body = document.getElementById("alarmBody");
-  const btn = document.getElementById("alarmToggle");
-  body.classList.toggle("collapsed", !open);
-  btn.textContent = (open ? "▼" : "▶") + " 알림";
-  store.alarmOpen = open;
-  saveStore();
-  updateAlarmSummary();
-}
-function updateAlarmSummary(){
-  const el = document.getElementById("alarmSummary");
-  const n = alarms().length;
-  const logN = (store.alarmLog || []).length;
-  const parts = [];
-  parts.push(n ? "설정 " + n + "개" : "설정 없음");
-  if(logN) parts.push("실행 이력 " + logN + "건");
-  el.textContent = parts.join(" · ");
-}
-document.getElementById("alarmToggle").addEventListener("click", ()=>{
-  setAlarmOpen(document.getElementById("alarmBody").classList.contains("collapsed"));
-});
 document.getElementById("alarmList").addEventListener("click", e=>{
-  const btn = e.target.closest(".alarmDel");
+  const btn = e.target.closest("button[data-act]");
   if(!btn) return;
-  store.alarms = alarms().filter(a => a.id !== +btn.dataset.id);
+  const a = alarms().find(x => String(x.id) === btn.dataset.id);
+  if(!a) return;
+  if(btn.dataset.act === "ics"){
+    downloadText("근무알림.ics", alarmIcs(a), "text/calendar");
+    toast("받은 파일을 열어 캘린더에 저장하세요.");
+    return;
+  }
+  store.alarms = alarms().filter(x => x !== a);
   saveStore();
   renderAlarms();
 });
 document.querySelectorAll('input[name="alarmMode"]').forEach(r=>{
   r.addEventListener("change", ()=>{
-    const timeMode = document.querySelector('input[name="alarmMode"]:checked').value === "time";
-    document.getElementById("alarmTimeRow").style.display = timeMode ? "flex" : "none";
-    document.getElementById("alarmElapsedRow").style.display = timeMode ? "none" : "flex";
+    const timeMode = alarmMode() === "time";
+    document.getElementById("alarmTimeRow").style.display = timeMode ? "" : "none";
+    document.getElementById("alarmElapsedRow").style.display = timeMode ? "none" : "";
   });
 });
-function alarmTick(){
-  const list = alarms();
-  let fired = false;
-  list.forEach(a=>{
-    if(a.fireAt && Date.now() >= a.fireAt){
-      const base = a.mode === "time" ? "시각 알림 " + a.time : "경과 알림 " + a.label;
-      const label = a.msg ? a.msg : "알림";   // 메시지 미입력 시 "알림"으로 발동
-      fireAlarm(label);
-      fired = true;
+/* 캘린더 일정(.ics, RFC 5545): 정각 알람 1개 포함 */
+function alarmIcs(a){
+  const utc = ms => new Date(ms).toISOString().replace(/[-:]|\.\d+/g, "");
+  const text = (a.msg || "근무 알림").replace(/[\\;,]/g, "\\$&");
+  const fold = line => {   // 한 줄 75바이트 제한 (문자 중간에서 끊지 않음)
+    let out = "", n = 0;
+    for(const ch of line){
+      const b = new TextEncoder().encode(ch).length;
+      if(n + b > 74){ out += "\r\n "; n = 1; }
+      out += ch; n += b;
     }
-  });
-  if(fired){
-    store.alarms = list.filter(a => a.fireAt > Date.now());   // 1회성: 발동된 알림 제거
+    return out;
+  };
+  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//calc_working_time//KO","BEGIN:VEVENT",
+    "UID:" + a.id + "@calc-working-time","DTSTAMP:" + utc(Date.now()),
+    "DTSTART:" + utc(a.fireAt),"DTEND:" + utc(a.fireAt + 300000),"SUMMARY:" + text,
+    "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:" + text,"TRIGGER:PT0S","END:VALARM",
+    "END:VEVENT","END:VCALENDAR",""].map(fold).join("\r\n");
+}
+
+let shownDay = null;
+function alarmTick(){
+  const now = Date.now();
+  const due = alarms().filter(a => now >= a.fireAt);
+  if(due.length){
+    // 같은 브라우저의 다른 탭이 이미 울린 알림은 건너뜀
+    const saved = parseStore(localStorage.getItem(LS_KEY));
+    const live = new Set(((saved && saved.alarms) || []).map(a=>a.id));
+    const fire = due.filter(a => live.has(a.id));
+    store.alarms = alarms().filter(a => !due.includes(a));   // 1회성: 울리기 전에 제거
+    if(!store.alarmLog) store.alarmLog = [];
+    fire.forEach(a => store.alarmLog.push({ label: a.msg || "알림", firedAt: now }));
+    store.alarmLog = store.alarmLog.slice(-50);
     saveStore();
+    fire.forEach(a=>{
+      const late = Math.floor((now - a.fireAt)/60000);
+      fireAlarm((a.msg || "알림") + (late >= 2 ? " (예정 " + fmtWhen(a.fireAt) + ")" : ""), a.id);
+    });
+    renderAlarmLog();
   }
   renderAlarms();
+  // 자정이 지나면 오늘/미래 표시 갱신 (입력 중이면 끝난 뒤)
+  const today = new Date().toDateString();
+  if(shownDay !== today && !grid.contains(document.activeElement)){
+    if(shownDay) render();
+    shownDay = today;
+  }
 }
-/* ================= Windows 토스트 실행자 연동 (toast_server.py) ================= */
-const TOAST_SERVER = "http://127.0.0.1:8737";
-let toastServerOnline = false;
+/* 로컬 서버(BAT) 사용 시의 Windows 토스트 */
 function sendToast(title, body){
-  // file:// 페이지의 fetch CORS 차단을 피하는 Image 비컨 방식
-  try{
-    const img = new Image();
-    img.src = TOAST_SERVER + "/toast?title=" + encodeURIComponent(title) +
-              "&body=" + encodeURIComponent(body) + "&t=" + Date.now();
-  }catch(e){}
+  new Image().src = TOAST_SERVER + "/toast?title=" + encodeURIComponent(title) +
+                    "&body=" + encodeURIComponent(body) + "&t=" + Date.now();
 }
-function toastServerPing(){
-  const img = new Image();
-  img.onload = ()=>{
-    toastServerOnline = true;
-    const el = document.getElementById("toastServerState");
-    if(el) el.textContent = "토스트 실행자: 연결됨 ✓ (창 최소화 시 우하단 토스트 발동)";
-  };
-  img.onerror = ()=>{
-    toastServerOnline = false;
-    const el = document.getElementById("toastServerState");
-    if(el) el.textContent = "토스트 실행자: 연결 안 됨 — start_toast_server.bat 실행 필요";
-  };
-  img.src = TOAST_SERVER + "/ping?t=" + Date.now();
+const BASE_TITLE = document.title;
+let titleTimer = null;
+function showAlert(label){
+  const row = document.createElement("div");
+  row.textContent = label;
+  document.getElementById("alertList").appendChild(row);
+  document.getElementById("alertOverlay").style.display = "flex";
+  document.getElementById("alertOk").focus();
+  clearInterval(titleTimer);
+  titleTimer = setInterval(()=>{ document.title = document.title === BASE_TITLE ? "🔔 " + label + " · " + BASE_TITLE : BASE_TITLE; }, 1000);
 }
-setInterval(toastServerPing, 30000);   // 30초 heartbeat (서버 유통 유지 + 상태 표시)
-toastServerPing();
+function closeAlert(){
+  clearInterval(titleTimer);
+  document.title = BASE_TITLE;
+  document.getElementById("alertOverlay").style.display = "none";
+  document.getElementById("alertList").textContent = "";
+}
+document.getElementById("alertOk").addEventListener("click", closeAlert);
 
-function fireAlarm(label){
-  const msg = "근무 알림! " + label + " 발동 (" +
-              new Date().toLocaleTimeString("ko-KR",{hour12:false}) + ")";
-  toast(msg);
+function fireAlarm(label, id){
+  showAlert(label);
   beep();
-  // 0) Windows 토스트 실행자 (보조 서버) — 창 최소화 상태에서도 우하단 토스트 표시
-  sendToast("근무 알림", label + " — 발동 시각 " + new Date().toLocaleTimeString("ko-KR",{hour12:false}));
-  // 1) 별도 팝업 창 강제 표시 (메인 창이 최소화돼도 화면에 나타남)
-  try{
-    const w = window.open("", "workAlarmPopup",
-      "width=420,height=230,left=" + Math.max(0,(screen.availWidth-420)/2) +
-      ",top=" + Math.max(0,(screen.availHeight-230)/2));
-    if(w){
-      w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>근무 알림</title></head>
-        <body style="margin:0;font-family:'Segoe UI','Malgun Gothic',sans-serif;background:#dc2626;">
-        <div style="background:#fff;margin:10px;border-radius:12px;padding:18px;text-align:center">
-          <div style="font-size:22px;font-weight:800;color:#dc2626;margin-bottom:8px">⏰ 근무 알림</div>
-          <div style="font-size:15px;color:#1f2937;margin-bottom:6px">${label}</div>
-          <div style="font-size:12px;color:#6b7280;margin-bottom:14px">${new Date().toLocaleString("ko-KR",{hour12:false})}</div>
-          <button onclick="window.close()" style="border:1px solid #d8dde4;background:#2563eb;color:#fff;border-radius:8px;padding:8px 22px;font-size:14px;cursor:pointer">확인</button>
-        </div></body></html>`);
-      w.document.close();
-      w.focus();
-    }else{
-      toast("팝업이 차단되었습니다. 주소창 팝업 차단을 허용해주세요.");
-    }
-  }catch(e){}
-  // 2) Windows 시스템 알림 (권한 허용 시, 최소화 상태에서도 우하단 표시)
+  // 최소화된 창은 브라우저가 스스로 꺼낼 수 없어 도우미(BAT)가 창을 복원해 맨 앞으로 가져온다
+  if(serverOnline) new Image().src = TOAST_SERVER + "/focus?_=" + Date.now();
   if(window.Notification && Notification.permission === "granted"){
     try{
-      new Notification("근무 알림", { body: label, tag: "workalarm-" + Date.now(), requireInteraction: true });
+      const n = new Notification("근무 알림", { body: label, tag: "workalarm-" + id, requireInteraction: true });
+      n.onclick = ()=>{ window.focus(); n.close(); };
+      return;
     }catch(e){}
   }
-  // 3) 실행 이력 기록
-  if(!store.alarmLog) store.alarmLog = [];
-  store.alarmLog.push({ label, firedAt: Date.now() });
-  if(store.alarmLog.length > 50) store.alarmLog = store.alarmLog.slice(-50);
-  saveStore();
+  if(serverOnline){ sendToast("근무 알림", label); return; }
+  // 권한이 없을 때의 대안: 팝업 창 (브라우저가 차단할 수 있음)
+  try{
+    const w = window.open("", "workAlarmPopup", "width=420,height=200,left=" + Math.max(0,(screen.availWidth-420)/2) +
+                          ",top=" + Math.max(0,(screen.availHeight-200)/2));
+    if(w){
+      w.document.write(`<!DOCTYPE html><meta charset="utf-8"><title>근무 알림</title>
+        <body style="margin:0;padding:28px;font-family:'Segoe UI','Malgun Gothic',sans-serif;text-align:center;border-top:6px solid #dc2626">
+        <h2 style="margin:0 0 10px;color:#dc2626">⏰ 근무 알림</h2><p>${esc(label)}</p>
+        <button onclick="window.close()" style="padding:8px 22px">확인</button></body>`);
+      w.document.close();
+      w.focus();
+    }
+  }catch(e){}
 }
 function updatePermState(){
-  const el = document.getElementById("alarmPermState");
-  const btn = document.getElementById("alarmPermBtn");
-  if(!window.Notification){
-    el.textContent = "이 브라우저는 시스템 알림 미지원 (토스트/beep만)";
-    btn.style.display = "none";
-    return;
-  }
-  const p = Notification.permission;
-  el.textContent = p === "granted" ? "알림 권한: 허용 ✓ (창 최소화 시 Windows 알림 표시)"
-                 : p === "denied"  ? "알림 권한: 거부됨 — 주소창 자물쇠/사이트 설정에서 허용 후 재로드"
-                 : "알림 권한: 미허용 — 허용해야 창 최소화 시 Windows 알림 표시";
-  btn.style.display = (p === "default") ? "" : "none";
+  const p = window.Notification ? Notification.permission : "none";
+  document.getElementById("alarmPermState").textContent =
+      p === "granted" ? "Windows 알림: 사용 중"
+    : p === "denied"  ? "Windows 알림: 차단됨 (주소창 왼쪽 사이트 설정에서 허용)"
+    : p === "default" ? "Windows 알림: 권한 필요"
+    : "이 브라우저는 Windows 알림을 지원하지 않습니다";
+  document.getElementById("alarmHelper").innerHTML = serverOnline
+    ? "창을 최소화하거나 닫아도 알림 시각에 창이 맨 앞으로 나옵니다."
+    : "이 페이지를 열어 둔 동안 울립니다. <b>근무시간 계산기.bat</b>으로 실행하면 최소화한 창도 맨 앞으로 나옵니다. PC를 끌 예정이면 알림 옆 <b>캘린더</b>로 일정을 등록하세요.";
+  document.getElementById("alarmPermBtn").style.display = p === "default" ? "" : "none";
 }
-document.getElementById("alarmPermBtn").addEventListener("click", ()=>{
+function askPermission(){
   if(window.Notification && Notification.permission === "default"){
     Notification.requestPermission().then(updatePermState).catch(()=>{});
   }
-});
+}
+document.getElementById("alarmPermBtn").addEventListener("click", askPermission);
 document.getElementById("alarmTest").addEventListener("click", ()=>{
-  fireAlarm("테스트 알림 (직접 발동)");
-  updatePermState();
+  toast("5초 뒤에 울립니다. 창을 최소화해 보세요.");
+  setTimeout(()=>fireAlarm("테스트 알림", "test"), 5000);
 });
-document.getElementById("alarmAdd").addEventListener("click", ()=>{
-  if(window.Notification && Notification.permission === "default"){
-    Notification.requestPermission().then(updatePermState).catch(()=>{});
-  }
-});
-setInterval(alarmTick, 1000);
+
+/* 최소화/백그라운드 탭의 페이지 타이머는 1분 간격까지 늦춰지므로 Worker 타이머로 매초 확인 */
+try{
+  const w = new Worker(URL.createObjectURL(new Blob(["setInterval(()=>postMessage(0),1000)"], {type:"text/javascript"})));
+  w.onmessage = alarmTick;
+  w.onerror = ()=>setInterval(alarmTick, 1000);
+}catch(e){ setInterval(alarmTick, 1000); }
 
 /* ================= 시작 ================= */
 render();
-renderAlarms();
-updatePermState();
-setAlarmOpen(store.alarmOpen === true);   // 기본 접힘 (펼친 적 있는 경우에만 펼침 유지)
-loadSnapshots();   // 스냅샷 목록/바로가기 버튼 표시 (TOAST_SERVER 정의 후)
-
-/* ===== 하단 설명 텍스트 접기/펼치기 ===== */
-function setHintOpen(open){
-  const body = document.getElementById("hintBody");
-  const btn = document.getElementById("hintToggle");
-  body.classList.toggle("collapsed", !open);
-  btn.textContent = (open ? "▼" : "▶") + " 설명";
-  store.hintOpen = open;
-  saveStore();
+/* BAT가 여는 앱 창(#app): 처음에는 한 달이 스크롤 없이 보이는 작은 크기, 이후에는 마지막으로 조절한 크기로 연다.
+   브라우저는 이 창의 크기를 기억하지 않으므로 직접 저장한다. */
+const WIN_KEY = "cwt_window_size";
+if(location.hash === "#app"){
+  if(!sessionStorage.getItem(WIN_KEY)){   // 새로고침 때는 현재 크기 유지
+    sessionStorage.setItem(WIN_KEY, "1");
+    const saved = (localStorage.getItem(WIN_KEY) || "").split("x").map(Number);
+    const w = Math.min(screen.availWidth,  saved[0] || 520 + outerWidth - innerWidth);
+    const h = Math.min(screen.availHeight, saved[1] || 676 + outerHeight - innerHeight);
+    resizeTo(w, h);
+    moveTo(Math.max(screen.availLeft, Math.min(screenX, screen.availLeft + screen.availWidth - w)),
+           Math.max(screen.availTop, Math.min(screenY, screen.availTop + screen.availHeight - h)));
+  }
+  window.addEventListener("resize", ()=>{
+    const maximized = outerWidth >= screen.availWidth && outerHeight >= screen.availHeight;
+    if(!document.hidden && !maximized && outerWidth > 200 && outerHeight > 200)
+      localStorage.setItem(WIN_KEY, outerWidth + "x" + outerHeight);
+  });
 }
-document.getElementById("hintToggle").addEventListener("click", ()=>{
-  setHintOpen(document.getElementById("hintBody").classList.contains("collapsed"));
-});
-setHintOpen(store.hintOpen === true);   // 기본 접힘 (펼친 적 있는 경우에만 펼침 유지)
 document.getElementById("selClear").addEventListener("click", clearSel);
+
+/* ================= 로컬 서버 연동 (선택 사항) =================
+   서버가 응답할 때만 동기화/스냅샷/다른 창 감지를 시작한다.
+   file://로 연 경우 시작 시 한 번만 확인하고, 없으면 서버 없이 동작한다. */
+let serverStarted = false;
+function pingServer(){
+  const img = new Image();
+  img.onload = ()=>{
+    serverOnline = true;
+    if(serverStarted) return;
+    serverStarted = true;
+    loadSnapshots();
+    checkPeers();
+    syncFromServer();
+    setInterval(loadSnapshots, 300000);
+    setInterval(checkPeers, 30000);
+    setInterval(syncFromServer, 60000);
+    if(!ON_SERVER) setInterval(pingServer, 30000);
+  };
+  img.onerror = ()=>{
+    serverOnline = false;
+    if(ON_SERVER || serverStarted) document.getElementById("syncStamp").textContent = "서버 꺼짐 (브라우저에만 저장)";
+  };
+  img.src = TOAST_SERVER + "/ping?t=" + Date.now();
+}
 
 /* ===== 서버 저장소(backup_auto.txt)와 동기화 =====
    브라우저/주소가 달라도 localStorage는 각자 따로이므로,
    앱 폴더의 backup_auto.txt를 공유 저장소로 삼아 최신 데이터로 통일한다.
-   - 시작 시 + 5분마다 서버의 /backup을 읽어와 저장 시각이 더 최신이면 채택
+   - 시작 시 + 60초마다 서버의 /backup을 읽어와 저장 시각이 더 최신이면 채택
    - 서버가 꺼져 있으면 현재 localStorage 그대로 사용 */
 let rejectedRemoteAt = 0;   // 사용자가 교체를 거부한 서버 저장 시각 (같은 버전은 재확인 안 함)
 async function syncFromServer(){
@@ -1368,8 +1377,9 @@ async function syncFromServer(){
         const data = window.__serverBackup;
         delete window.__serverBackup;
         s.remove();
-        if(data && data.store && data.store.months){
-          const remoteAt = Date.parse(data.exportedAt) || 0;
+        if(data && validStore(data.store)){
+          // 내보낸 시각(exportedAt)은 저장 시각보다 몇 ms 늦어 자기 백업을 "최신"으로 오인하므로 savedAt끼리 비교
+          const remoteAt = Date.parse(data.store.savedAt || data.exportedAt) || 0;
           const localAt  = Date.parse(store.savedAt)  || 0;
           if(remoteAt > localAt && remoteAt !== rejectedRemoteAt){
             // 동시 편집 보호: 다른 창/브라우저가 열려 있는데 서버가 더 최신이면
@@ -1379,15 +1389,13 @@ async function syncFromServer(){
                 "다른 브라우저/탭(" + peerList.length + "개)이 열려 있어 최신 데이터로 교체하면 이 창에 최근 입력한 내용이 반영되지 않을 수 있습니다.\n\n계속 교체할까요?");
               if(!ok){ rejectedRemoteAt = remoteAt; stampSync(false); resolve(); return; }
             }
-            store = data.store;
-            migrateAlarms(store);
+            replaceStore(data.store);
             localStorage.setItem(LS_KEY, JSON.stringify(store));
-            render(); renderAlarms();
-            stampSaved();
             stampSync(true);
             // (토스트 없음 — 60초마다 조용히 동기화, 하단 `서버 동기화` 표시로만 안내)
           }else{
             stampSync(false);
+            if(localAt > remoteAt && remoteAt !== rejectedRemoteAt) mirrorBackup();   // 도우미가 꺼진 동안의 입력을 뒤늦게 백업
           }
         }else{
           stampSync(false);
@@ -1398,7 +1406,8 @@ async function syncFromServer(){
       document.head.appendChild(s);
     });
   }catch(e){
-    document.getElementById("syncStamp").textContent = "서버 동기화: 서버 꺼짐";
+    document.getElementById("syncStamp").textContent = "서버 꺼짐 (브라우저에만 저장)";
+    if(serverOnline && store.savedAt) mirrorBackup();   // 백업 파일이 아직 없는 경우 최초 생성
   }
 }
 function stampSync(adopted){
@@ -1455,7 +1464,7 @@ function renderPeerList(){
   if(!peerOpen || peerList.length === 0){ box.textContent = ""; return; }
   const rows = peerList.map((p, i)=>{
     const url = p.u || "(알 수 없음)";
-    const short = url.length > 60 ? url.slice(0,60) + "…" : url;
+    const short = esc(url.length > 60 ? url.slice(0,60) + "…" : url);
     const kind = url.startsWith("http") ? "서버 주소 (http://127.0.0.1:8737)" : "파일 직접 실행 (file://)";
     return `<div class="peerRow" data-i="${i}" title="클릭하면 이 탭이 있는 창을 최전면으로 가져옵니다">· ${kind} · 최근 접속 ${p.age}초 전<br>&nbsp;&nbsp;<span style="opacity:.75">${short}</span></div>`;
   });
@@ -1472,13 +1481,13 @@ function renderPeerList(){
 }
 // 탭이 닫히면 서버에서 내 ID 즉시 제거 (TTL 150초 대기로 인한 유령 카운트 방지)
 window.addEventListener("pagehide", ()=>{
-  try{ navigator.sendBeacon(TOAST_SERVER + "/peers-leave?id=" + CLIENT_ID); }catch(e){}
+  if(serverOnline) try{ navigator.sendBeacon(TOAST_SERVER + "/peers-leave?id=" + CLIENT_ID); }catch(e){}
 });
 boot = false;   // 이후 사용자 저장부터 타임스탬프/미러 활성화
-syncFromServer();
-setInterval(syncFromServer, 60000);   // 60초 주기
-checkPeers();
-setInterval(checkPeers, 30000);
+renderAlarms();
+updatePermState();
+pingServer();
+if(ON_SERVER) setInterval(pingServer, 30000);   // 30초 heartbeat (서버 유지 + 상태 표시)
 </script>
 </body>
 </html>

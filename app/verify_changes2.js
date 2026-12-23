@@ -161,19 +161,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   });
   ok('미래 일자 연한 회색 (future)', future.tk && future.futCount > 0 && future.allAfter, JSON.stringify(future));
 
-  // 9) 하단 설명 접기/펼치기 (기본 접힘)
-  const hint = await page.evaluate(async () => {
-    const body = document.getElementById('hintBody');
-    const btn = document.getElementById('hintToggle');
-    const collapsedBefore = body.classList.contains('collapsed');   // 기본 접힘
-    btn.click();
-    const openAfter = !body.classList.contains('collapsed');
-    const labelAfter = btn.textContent;
-    btn.click();
-    const collapsedAgain = body.classList.contains('collapsed');
-    return { collapsedBefore, openAfter, labelAfter, collapsedAgain };
+  // 9) 도움말: 서버 없이 페이지에 내장된 팝업
+  const help = await page.evaluate(() => {
+    const ov = document.getElementById('helpOverlay');
+    document.getElementById('btnHelp').click();
+    const open = ov.style.display === 'flex' && ov.textContent.includes('휴일');
+    document.getElementById('helpClose').click();
+    return { open, closed: ov.style.display === 'none' };
   });
-  ok('하단 설명 기본 접힘 + 토글', hint.collapsedBefore && hint.openAfter && hint.labelAfter.includes('▼') && hint.collapsedAgain, JSON.stringify(hint));
+  ok('도움말 팝업 열기/닫기', help.open && help.closed, JSON.stringify(help));
 
   console.log(results.join('\n'));
   const fails = results.filter(r => r.startsWith('FAIL')).length;

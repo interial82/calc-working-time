@@ -14,12 +14,12 @@
 # limitations under the License.
 # - 로컬 HTTP 서버 (127.0.0.1:8737): 브라우저가 /toast 요청을 보내면 Windows 우하단 토스트 표시
 # - 창 최소화 상태에서도 토스트는 시스템 레벨이라 정상 표시
-# - 브라우저 탭이 닫혀 /ping이 4분간 없으면 자동 종료 (상주 안 함)
+# - 알림 시각에 앱 창을 맨 앞으로 활성화 (창이 닫혀 있으면 다시 열기)
+# - 브라우저 탭이 닫혀 /ping이 90초간 없고 남은 알림도 없으면 자동 종료
 # 요구사항: Windows 10/11 (기본 내장 PowerShell 5.1)
 # ※ 이 파일은 UTF-8 BOM 인코딩이어야 합니다 (PowerShell 5.1 호환).
 
 $Port = 8737
-$IdleExitSec = 240
 $LogFile = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) "toast_server.log"
 
 function Log([string]$msg) {
@@ -65,6 +65,22 @@ function Parse-Query([string]$q) {
   return $map
 }
 
+# 앱 전용 창으로 열기: 다른 탭에 가려지지 않아 창 제목으로 항상 찾을 수 있음 (프로필/저장소는 평소 브라우저와 동일)
+$BrowserArgs = @("--app=http://127.0.0.1:$Port/#app")
+function Open-Page() {
+  $url = "http://127.0.0.1:$Port/"
+  try {
+    $progId = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice" -ErrorAction Stop).ProgId
+    $name = if ($progId -like "ChromeHTML*") { "chrome.exe" } elseif ($progId -like "MSEdge*") { "msedge.exe" } else { "" }
+    if ($name) {
+      $exe = (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\$name" -ErrorAction Stop)."(default)"
+      Start-Process $exe -ArgumentList $BrowserArgs -ErrorAction Stop
+      return
+    }
+  } catch {}
+  Start-Process $url
+}
+
 $listener = New-Object System.Net.HttpListener
 $listener.Prefixes.Add("http://127.0.0.1:$Port/")
 $started = $true
@@ -80,7 +96,7 @@ if (-not $started) {
     $probe = New-Object System.Net.WebClient
     $probe.DownloadString("http://127.0.0.1:$Port/ping") | Out-Null
     Log "existing server alive -> open page, exit"
-    Start-Process "http://127.0.0.1:$Port/"
+    Open-Page
     exit 0
   } catch {
     Log ("start failed: " + $_.Exception.Message)
@@ -92,7 +108,7 @@ Log ("listening: http://127.0.0.1:" + $Port + "/")
 # 페이지 자동 접속: 서버가 서빙하는 http 주소로 열기
 # (file:// 로 열면 Chrome/Edge의 로컬 네트워크 차단으로 비컨이 막힘 → 반드시 http:// 사용)
 try {
-  Start-Process "http://127.0.0.1:$Port/"
+  Open-Page
   Log ("opened page: http://127.0.0.1:" + $Port + "/")
 } catch {
   Log "open page failed"
@@ -117,6 +133,9 @@ namespace Win32Focus {
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+    [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+    [DllImport("user32.dll")] public static extern int GetClassName(IntPtr hWnd, StringBuilder text, int count);
     [DllImport("user32.dll")] public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
   }
 }
@@ -131,7 +150,10 @@ function Activate-AppWindow() {
       if ($len -gt 0) {
         $sb = New-Object System.Text.StringBuilder($len + 1)
         [void][Win32Focus.Win32]::GetWindowText($h, $sb, $sb.Capacity)
-        if ($sb.ToString() -like "*근무시간 계산기*") { [void]$found.Add($h) }
+        $cls = New-Object System.Text.StringBuilder(64)
+        [void][Win32Focus.Win32]::GetClassName($h, $cls, 64)
+        # 브라우저 창만 (같은 이름의 탐색기 폴더 등 제외)
+        if ($sb.ToString() -like "*근무시간 계산기*" -and $cls.ToString() -match '^(Chrome_WidgetWin|MozillaWindowClass)') { [void]$found.Add($h) }
       }
     }
     return $true
@@ -142,15 +164,43 @@ function Activate-AppWindow() {
   [Win32Focus.Win32]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero)
   [Win32Focus.Win32]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
   foreach ($h in $found) {
-    [void][Win32Focus.Win32]::ShowWindow($h, 9)   # SW_RESTORE (최소화된 창 복원)
+    if ([Win32Focus.Win32]::IsIconic($h)) { [void][Win32Focus.Win32]::ShowWindow($h, 9) }   # SW_RESTORE (최소화된 창만 복원)
+    # 활성화가 거부돼도 보이도록 잠깐 최상위로 올렸다 해제 (NOSIZE|NOMOVE|SHOWWINDOW)
+    [void][Win32Focus.Win32]::SetWindowPos($h, [IntPtr](-1), 0, 0, 0, 0, 0x43)
+    [void][Win32Focus.Win32]::SetWindowPos($h, [IntPtr](-2), 0, 0, 0, 0, 0x43)
     [void][Win32Focus.Win32]::SetForegroundWindow($h)
   }
   return $true
 }
+# 예약된 알림 시각 (백업 데이터의 alarms.fireAt, epoch ms). 페이지가 절전/종료되어 스스로 못 울리면 서버가 창을 깨운다
+$alarmTimes = @()
+$wokeMs = 0
+function Get-AlarmTimes([string]$json) {
+  try { return @((ConvertFrom-Json $json).store.alarms | Where-Object { $_.fireAt } | ForEach-Object { [double]$_.fireAt }) }
+  catch { Log ("alarm parse failed: " + $_.Exception.Message); return @() }
+}
+$bak0 = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) "backup_auto.txt"
+if (Test-Path $bak0) { $alarmTimes = @(Get-AlarmTimes ([System.IO.File]::ReadAllText($bak0, [System.Text.Encoding]::UTF8))) }
+
 # BeginGetContext는 항상 단 1개만 미완료 상태로 유지 (타임아웃 시 버리면 http.sys에 요청이 갇힘)
 $ar = $listener.BeginGetContext($null, $null)
 while ($listener.IsListening) {
-  if ($ar.AsyncWaitHandle.WaitOne(30000)) {
+  # 페이지가 정상이면 알림 즉시 목록에서 지워 백업하므로, 4초가 지나도 남아 있으면 페이지가 멈췄거나 닫힌 것
+  $nowMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+  if (@($alarmTimes | Where-Object { $_ + 4000 -le $nowMs }).Count -eq 0) {
+    $wokeMs = 0
+  } elseif ($wokeMs -eq 0 -and (Activate-AppWindow)) {
+    $wokeMs = $nowMs
+    Log "overdue alarm -> window activated"
+  } elseif ($nowMs - $wokeMs -gt 10000) {
+    # 창이 없거나, 깨운 창이 10초 안에 알림을 처리하지 못함 (제목만 같은 다른 창 등) → 새로 열기
+    $alarmTimes = @($alarmTimes | Where-Object { $_ + 4000 -gt $nowMs })
+    $wokeMs = 0
+    Open-Page
+    $lastPing = Get-Date   # 다시 열린 페이지가 접속할 시간을 준다
+    Log "overdue alarm -> page reopened"
+  }
+  if ($ar.AsyncWaitHandle.WaitOne(1000)) {
     try {
       $ctx = $listener.EndGetContext($ar)
     } catch {
@@ -172,6 +222,7 @@ while ($listener.IsListening) {
           $tmp = $bakFile + ".tmp"
           [System.IO.File]::WriteAllText($tmp, $body, [System.Text.Encoding]::UTF8)
           Move-Item -Force $tmp $bakFile
+          $alarmTimes = @(Get-AlarmTimes $body)
           Log ("backup_auto.txt updated (" + $body.Length + " bytes)")
           # 일 1회 스냅샷: app\snapshot\backup_YYYY-MM-DD.txt (당일 최초 저장 시에만), 30일 초과분 정리
           try {
@@ -366,8 +417,8 @@ while ($listener.IsListening) {
     } catch {}
     $ar = $listener.BeginGetContext($null, $null)
   } else {
-    # 30초 무통신마다 점검: 최근 활동(탭 heartbeat) 후 90초 초과면 자동 종료
-    if (((Get-Date) - $lastPing).TotalSeconds -gt 90) {
+    # 최근 활동(탭 heartbeat) 후 90초 초과면 자동 종료 — 남은 알림이 있으면 울릴 때까지 대기
+    if ($alarmTimes.Count -eq 0 -and ((Get-Date) - $lastPing).TotalSeconds -gt 90) {
       Log ("no browser activity 90s -> auto exit (last activity " + $lastPing.ToString("HH:mm:ss") + ")")
       Show-Toast "근무시간 계산기" "브라우저 연결이 없어 서버를 자동 종료합니다." | Out-Null
       break
